@@ -478,20 +478,6 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
                         onSaved: (value) => _name = value,
                         enabled: !state.isView && !isBusy,
                       ),
-                      TextFormField(
-                        key: const Key('student-motto-input'),
-                        initialValue: _motto,
-                        decoration: const InputDecoration(
-                          labelText: '座右銘',
-                          hintText: StudentDetail.defaultMotto,
-                          helperText: '留白時顯示「${StudentDetail.defaultMotto}」',
-                          helperMaxLines: 2,
-                        ),
-                        minLines: 1,
-                        maxLines: 3,
-                        onSaved: (value) => _motto = value?.trim() ?? '',
-                        enabled: !state.isView && !isBusy,
-                      ),
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(labelText: '性別'),
                         items: const [
