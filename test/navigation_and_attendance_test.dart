@@ -129,7 +129,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(record.attendanceStatusNotifier.value, AttendanceStatus.absent);
       // 每個狀態選項的觸控範圍至少 44 logical pixels。
-      for (final status in AttendanceStatus.values) {
+      // 校車缺席依 FB-A3（#34）不再列出，只檢查畫面上實際提供的選項。
+      for (final status in AttendanceStatus.values
+          .where((s) => s != AttendanceStatus.busAbsent)) {
         final size = tester.getSize(find.widgetWithText(InkWell, status.label));
         expect(size.height, greaterThanOrEqualTo(44), reason: status.label);
         expect(size.width, greaterThanOrEqualTo(44), reason: status.label);

@@ -34,12 +34,21 @@ class AttendanceRecordCard extends StatelessWidget {
       this.notice})
       : student = null,
         attendStatusNotifier = null;
-  static List<SystemPillOption<AttendanceStatus?>> get statusOptions => [
+
+  /// 點名可選的狀態。「校車缺席」依北區回饋（FB-A3 #34）不再提供；
+  /// 舊紀錄若是校車缺席，仍列出該選項，讓老師看得到並改成其他狀態。
+  static List<SystemPillOption<AttendanceStatus?>> optionsFor(
+          AttendanceStatus? current) =>
+      [
         const SystemPillOption(value: null, label: '未點名', toneKey: 'info'),
         for (final status in AttendanceStatus.values)
-          SystemPillOption(
-              value: status, label: status.label, toneKey: status.toneKey),
+          if (status != AttendanceStatus.busAbsent ||
+              current == AttendanceStatus.busAbsent)
+            SystemPillOption(
+                value: status, label: status.label, toneKey: status.toneKey),
       ];
+  static List<SystemPillOption<AttendanceStatus?>> get statusOptions =>
+      optionsFor(null);
   @override
   Widget build(BuildContext context) {
     if (student != null)
@@ -76,7 +85,7 @@ class AttendanceRecordCard extends StatelessWidget {
               ]),
           SizedBox(height: gap),
           SystemPillSegment<AttendanceStatus?>(
-              options: statusOptions,
+              options: optionsFor(status),
               selected: status,
               onChanged: onStatusChanged,
               dense: true),
