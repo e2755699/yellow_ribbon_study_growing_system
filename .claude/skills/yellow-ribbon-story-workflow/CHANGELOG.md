@@ -4,6 +4,10 @@ Newest first. Record what changed and why for every edit.
 
 ---
 
+## 2026-11-29 — 回報清單改用 issue → PR → 完工證明
+
+依使用者原話「建立 issue 並且依照 issue 開 pr 並且改好後提供完工證明，讓我在 review 時可以參考」，在 6.6 加入 issue 追蹤：一項一個 issue、一個 issue 一個 PR、PR 依模板附完工證明、截圖放 `evidence` 分支。另記錄 repo 公開，issue／PR／截圖只用測試資料。
+
 ## 2026-10-03 — Commit → PR → 使用者 review 與驗收
 
 依使用者原話「你可以把flow改成commit -> pr ->我review and 驗收」，調整 Phase 8／9 與 working doc 範本：自動驗證、自行 review 後直接提交並建立／更新 PR，實機未驗項目列在 PR，不再要求額外的先提交批准。任務在使用者驗收前維持待驗收；不因此自動合併、部署或把未驗案例標成通過。

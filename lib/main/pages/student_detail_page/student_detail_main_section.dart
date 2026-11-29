@@ -1030,16 +1030,19 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
               ),
             ),
           ),
-          // if (_hasSpecialDisease)
-          //   Expanded(
-          //     child: TextFormField(
-          //       decoration: const InputDecoration(labelText: '特殊疾病描述'),
-          //       onSaved: (value) => _specialDiseaseDescription = value,
-          //       enabled: !state.isView && !isBusy,
-          //     ),
-          //   ),
         ],
       ),
+      if (_hasSpecialDisease)
+        TextFormField(
+          key: const Key('student-special-disease-description-input'),
+          initialValue: _specialDiseaseDescription,
+          enabled: !state.isView && !isBusy,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: '特殊疾病說明'),
+          onChanged: (value) => _specialDiseaseDescription = value,
+          onSaved: (value) => _specialDiseaseDescription = value?.trim(),
+        ),
       Row(
         children: [
           Expanded(
@@ -1076,16 +1079,19 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
               ),
             ),
           ),
-          // if (_isSpecialStudent)
-          //   Expanded(
-          //     child: TextFormField(
-          //       enabled: !state.isView && !isBusy,
-          //       decoration: const InputDecoration(labelText: '特殊學生描述'),
-          //       onSaved: (value) => _specialStudentDescription = value,
-          //     ),
-          //   ),
         ],
       ),
+      if (_isSpecialStudent)
+        TextFormField(
+          key: const Key('student-special-student-description-input'),
+          initialValue: _specialStudentDescription,
+          enabled: !state.isView && !isBusy,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: '特殊學生說明'),
+          onChanged: (value) => _specialStudentDescription = value,
+          onSaved: (value) => _specialStudentDescription = value?.trim(),
+        ),
     ]);
   }
 
