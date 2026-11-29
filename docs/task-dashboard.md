@@ -45,6 +45,19 @@
 | UI-A3 | UI 巡檢待辦 10（游標） | 個人表現頁備註輸入游標跳回開頭 | 受阻 | Claude Code | 未開分支 | 原因已確認：`student_performance_main_section.dart` 每次 build 重建 TextEditingController；修法為每筆紀錄保留同一 controller 並於 dispose 釋放（本機驗證可編譯、測試通過後撤回） | 受阻：同檔案在 PR #8（codex/roster-migration）修改中，先修會衝突；PR #8 合併後再修並驗證 | 2026-10-03 | S15 |
 | RIBBON-A1 | 黃絲帶等級 | 黃絲帶累積等級（升級門檻與等級名稱） | 未開始 | Claude Code | 未指定 | 僅提出概念：累積黃絲帶數量對應成長等級並在名冊／詳情顯示進度；尚無規則、設計或程式 | 受阻：待使用者決定幾條升一級與各等級名稱，之後再走 story workflow 規劃 | 2026-10-03 | S15 |
 | TOOL-01 | 本次需求 | /dashboard 固定 ID 任務指令 | 已完成 | Claude Code | chore/task-dashboard（PR #10 已合併） | `/dashboard`（可加 active 或 ID）執行腳本後原樣顯示純文字分組清單；Codex 用 `$dashboard`；PR #10 已合併 master（b7174bf） | 無 | 2026-10-03 | S7 |
+| FB-A0 | 北區回饋 11/06 | PR 模板與完工證明格式 | 未開始 | Claude Code | 未指定 | issue 已建，含驗收條件 | 本機需先安裝 Flutter；本 PR 固定之後各 PR 的證明格式 | 2026-11-29 | [#31](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/31) |
+| FB-A1 | 北區回饋 11/06 | 學生資料移除座右銘 | 未開始 | Claude Code | 未指定 | issue 已建，含驗收條件 | 只改畫面、保留既有 motto 資料；待 FB-A0 | 2026-11-29 | [#32](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/32) |
+| FB-A2 | 北區回饋 11/06 | 特殊疾病／特殊學生說明欄 bug | 未開始 | Claude Code | 未指定 | 根因：兩個說明欄被註解掉；issue 已建 | 待 FB-A0 | 2026-11-29 | [#33](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/33) |
+| FB-A3 | 北區回饋 11/06 | 點名移除校車缺席選項 | 未開始 | Claude Code | 未指定 | issue 已建，含驗收條件 | 保留 enum 與舊紀錄；待 FB-A0 | 2026-11-29 | [#34](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/34) |
+| FB-A4 | 北區回饋 11/06 | 請假原因改事假／病假／喪假／其他 | 未開始 | Claude Code | 未指定 | 沿用 leaveReason 字串，不改 rules；issue 已建 | 待 FB-A0 | 2026-11-29 | [#35](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/35) |
+| FB-A5 | 北區回饋 11/06 | 每日表現隱藏上課表現 | 未開始 | Claude Code | 未指定 | 預設只隱藏上課表現一項；issue 已建 | ⏸ 數學／國文／英文／社會是否一併刪除，待問回報者 | 2026-11-29 | [#36](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/36) |
+| FB-A6 | 北區回饋 11/06 | 每日表現新增是否完成作業 | 未開始 | Claude Code | 未指定 | 需新增欄位並改 rules 白名單；issue 已建 | 上線須先部署 rules 再發 App；⏸ 品格「完成作業」是否移除 | 2026-11-29 | [#37](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/37) |
+| FB-A7 | 北區回饋 11/06 | 每日表現新增學習態度 1～5 | 未開始 | Claude Code | 未指定 | 需新增欄位並改 rules 白名單；issue 已建 | 上線須先部署 rules 再發 App | 2026-11-29 | [#38](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/38) |
+| FB-A8 | 北區回饋 11/06 | 學生依年級、筆畫排序 | 未開始 | Claude Code | 未指定 | App 無年級欄位，預設由生日推算；筆畫用 Unihan；issue 已建 | ⏸ 是否改手動年級欄位 | 2026-11-29 | [#39](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/39) |
+| FB-A9 | 北區回饋 11/06 | 學生名冊手動調整順序 | 未開始 | Claude Code | 未指定 | 需新增排序欄位並改 rules；issue 已建 | 依賴 FB-A8；上線須先部署 rules | 2026-11-29 | [#40](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/40) |
+| FB-Q1 | 北區回饋 11/06 | 入班日期可修改（待確認） | 待確認 | 使用者（詢問北區） | 未指定 | App 已可在就讀異動修改入班日 | 問回報者在哪個畫面發現不能改、是否舊版 | 2026-11-29 | [#41](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/41) |
+| FB-Q2 | 北區回饋 11/06 | 後台出席表格（待確認） | 待確認 | 使用者（詢問北區） | 未指定 | 月報後台 WEB-A1 已部署 | 問是否即月報後台、能否登入 | 2026-11-29 | [#42](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/42) |
+| FB-Q3 | 北區回饋 11/06 | 成績登記新功能（待確認） | 待確認 | 使用者（詢問北區） | 未指定 | 目前手寫；照片顯示各科分數、含小數、各年級科目不同 | 問考試次數、各年級科目、用途 | 2026-11-29 | [#43](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/43) |
 
 ## 合併追蹤與舊 ID 對照
 
