@@ -48,8 +48,9 @@ void main() {
         find.ancestor(of: target, matching: find.byType(Scrollable)).first;
     for (var i = 0; i < 40; i++) {
       final rect = tester.getRect(target);
-      if (rect.top >= 0 && rect.bottom <= screen.height - 120) return;
-      await tester.drag(scrollable, Offset(0, rect.top < 0 ? 200 : -200),
+      // 頁首約佔上方 100pt，目標要在頁首下方才點得到。
+      if (rect.top >= 100 && rect.bottom <= screen.height - 120) return;
+      await tester.drag(scrollable, Offset(0, rect.top < 100 ? 200 : -200),
           warnIfMissed: false);
       await tester.pumpAndSettle();
     }
