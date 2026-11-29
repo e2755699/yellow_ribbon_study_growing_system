@@ -82,7 +82,12 @@ class StudentHistoryView extends StatelessWidget {
                   const Text('未評分與尚未核對的舊值不列入平均。'),
                   SizedBox(height: gap / 2),
                   Wrap(spacing: gap, runSpacing: gap / 2, children: [
-                    for (final metric in PerformanceRecordCard.metrics.entries)
+                    for (final metric in PerformanceRecordCard.metrics.entries
+                        // 已停用的項目只在該月有舊資料時顯示平均。
+                        .where((m) =>
+                            !PerformanceRecordCard.retiredMetrics
+                                .contains(m.key) ||
+                            data.average(m.key) != null))
                       Text(
                           '${metric.value}：${data.average(metric.key)?.toStringAsFixed(1) ?? '尚無評量'}'),
                   ]),
