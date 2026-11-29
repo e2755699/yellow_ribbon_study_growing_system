@@ -118,6 +118,9 @@ void main() {
                 attendStatusNotifier: record.attendanceStatusNotifier),
           ))))));
       await tester.pumpAndSettle();
+      // 請假原因：選「其他」才出現輸入欄（FB-A4 #35）。
+      await tester.tap(find.widgetWithText(InkWell, '其他'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), '家庭活動');
       expect(record.leaveReasonNotifier.value, '家庭活動');
       // 狀態膠囊：一次點擊即切換，請假以外收起原因欄。
