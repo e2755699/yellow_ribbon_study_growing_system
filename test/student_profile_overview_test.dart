@@ -145,7 +145,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('勇敢嘗試新的挑戰，保持好奇、關心身邊的人，每一天都比昨天更進步一點點。'), findsOneWidget);
+      // 座右銘依 FB-A1（#32）不再顯示。
+      expect(find.text('勇敢嘗試新的挑戰，保持好奇、關心身邊的人，每一天都比昨天更進步一點點。'), findsNothing);
       await tester.tap(find.text('編輯資料'));
       expect(edits, 1);
       await tester.ensureVisible(find.text('查看更多').first);
