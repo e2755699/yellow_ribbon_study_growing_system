@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../domain/model/student/student_grade.dart';
 import 'package:intl/intl.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_activity_cubit/student_activity_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_detail.dart';
@@ -93,6 +94,7 @@ class StudentProfileOverview extends StatelessWidget {
                 ('生日', _date(student.birthday)),
                 ('性別', student.gender),
                 ('學校', student.school),
+                ('年級', StudentGrade.describe(student.currentGrade) ?? '未填'),
                 ('聯絡電話', student.phone),
               ]),
             );

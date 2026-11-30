@@ -174,7 +174,16 @@ service cloud.firestore {
       allow update: if daily(request.resource.data,resource.data,id,'performance');
     }
     match /staff_access/{uid} { allow read: if signedIn() && uid==request.auth.uid; }
-    match /app_config/{id} { allow read: if signedIn(); }
+    match /app_config/{id} {
+      allow read: if signedIn();
+      // FB-A10: managers set the yearly grade promotion date; February stops at 28.
+      allow create, update: if id=='school_year' && enabled() && manager()
+        && request.resource.data.keys().hasOnly(['startMonth','startDay','updatedBy','updatedAt'])
+        && request.resource.data.startMonth is int && request.resource.data.startDay is int
+        && request.resource.data.startMonth>=1 && request.resource.data.startMonth<=12 && request.resource.data.startDay>=1
+        && request.resource.data.startDay<=[31,28,31,30,31,30,31,31,30,31,30,31][request.resource.data.startMonth-1]
+        && request.resource.data.updatedBy==request.auth.uid && request.resource.data.updatedAt==request.time;
+    }
     match /class_locations/{id} { allow read: if inSite(id); }
     match /record_operations/{id} {
       allow get: if staff() && (!exists(/databases/$(database)/documents/record_operations/$(id)) || (resource.data.uid==request.auth.uid && sites().hasAll(resource.data.locationIds)));
@@ -272,7 +281,7 @@ service cloud.firestore {
     }
     function profileText(d,old,k,max) { return d.get(k,null)==old.get(k,null) || textValue(d.get(k,null),max); }
     function profile(d,old,c) {
-      return c.hasOnly(["name","gender","phone","idNumber","school","email","guardianName","guardianIdNumber","guardianCompany","guardianPhone","guardianEmail","emergencyContactName","emergencyContactIdNumber","emergencyContactCompany","emergencyContactPhone","emergencyContactEmail","description","specialDiseaseDescription","specialStudentDescription","pickupRequirementDescription","studentIntroduction","motto","interest","abilityEvaluation","learningGoals","resourcesAndScholarships","talentClass","specialCourse","avatar","profileFileName","birthday","economicStatus","familyStatus","ethnicStatus","hasSpecialDisease","isSpecialStudent","needsPickup"])
+      return c.hasOnly(["grade","gradeSchoolYear","name","gender","phone","idNumber","school","email","guardianName","guardianIdNumber","guardianCompany","guardianPhone","guardianEmail","emergencyContactName","emergencyContactIdNumber","emergencyContactCompany","emergencyContactPhone","emergencyContactEmail","description","specialDiseaseDescription","specialStudentDescription","pickupRequirementDescription","studentIntroduction","motto","interest","abilityEvaluation","learningGoals","resourcesAndScholarships","talentClass","specialCourse","avatar","profileFileName","birthday","economicStatus","familyStatus","ethnicStatus","hasSpecialDisease","isSpecialStudent","needsPickup"])
         && (d.get('name',null)==old.get('name',null) || (d.name is string && d.name.size()>0 && d.name.size()<=120))
         && (d.get('birthday',null)==old.get('birthday',null) || d.birthday is timestamp)
         && (d.get('economicStatus',null)==old.get('economicStatus',null) || (d.economicStatus is int && d.economicStatus>=0 && d.economicStatus<=20))
@@ -280,7 +289,11 @@ service cloud.firestore {
         && (d.get('ethnicStatus',null)==old.get('ethnicStatus',null) || (d.ethnicStatus is int && d.ethnicStatus>=0 && d.ethnicStatus<=20))
         && (d.get('hasSpecialDisease',null)==old.get('hasSpecialDisease',null) || d.hasSpecialDisease is bool)
         && (d.get('isSpecialStudent',null)==old.get('isSpecialStudent',null) || d.isSpecialStudent is bool)
-        && (d.get('needsPickup',null)==old.get('needsPickup',null) || d.needsPickup is bool);
+        && (d.get('needsPickup',null)==old.get('needsPickup',null) || d.needsPickup is bool)
+        // FB-A8: grade 1-12 and the ROC school year it was entered in; both set or both cleared.
+        && (d.get('grade',null)==old.get('grade',null) || d.get('grade',null)==null || (d.grade is int && d.grade>=1 && d.grade<=12))
+        && (d.get('gradeSchoolYear',null)==old.get('gradeSchoolYear',null) || d.get('gradeSchoolYear',null)==null || (d.gradeSchoolYear is int && d.gradeSchoolYear>=100 && d.gradeSchoolYear<=200))
+        && ((d.get('grade',null)==null)==(d.get('gradeSchoolYear',null)==null));
     }
     // Split field validation across the same atomic receipt to stay below 1000 expressions.
     function profileRest(d,old) {
@@ -356,6 +369,9 @@ service cloud.firestore {
           && receipt(request.resource.data.lastOperationId).action=='updateProfile' && receipt(request.resource.data.lastOperationId).result.studentId==sid
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
             || getAfter(/databases/$(database)/documents/student_summaries/$(sid)).data.name==request.resource.data.name)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['grade','gradeSchoolYear'])
+            || (getAfter(/databases/$(database)/documents/student_summaries/$(sid)).data.get('grade',null)==request.resource.data.get('grade',null)
+              && getAfter(/databases/$(database)/documents/student_summaries/$(sid)).data.get('gradeSchoolYear',null)==request.resource.data.get('gradeSchoolYear',null)))
         ) || (
           manager() && membershipAction(resource.data,request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classLocation','locationId','archived','enrollmentStartDate','enrollmentStartKnown','enrollmentRevision','updatedAt','updatedBy','lastOperationId','enrollmentTimeline','timelineSites','enrollmentChange'])
@@ -369,7 +385,9 @@ service cloud.firestore {
       allow get: if staff() && !exists(/databases/$(database)/documents/student_summaries/$(sid));
       allow read: if staff() && resource.data.locationIds.hasAny(sites());
       allow create,update: if enabled() && staff()
-        && request.resource.data.diff(resource==null?{}:resource.data).affectedKeys().hasOnly(['name','locationIds','archived','enrollmentTimeline'])
+        && request.resource.data.diff(resource==null?{}:resource.data).affectedKeys().hasOnly(['name','locationIds','archived','enrollmentTimeline','grade','gradeSchoolYear'])
+        && request.resource.data.get('grade',null)==getAfter(/databases/$(database)/documents/students/$(sid)).data.get('grade',null)
+        && request.resource.data.get('gradeSchoolYear',null)==getAfter(/databases/$(database)/documents/students/$(sid)).data.get('gradeSchoolYear',null)
         && request.resource.data.archived==getAfter(/databases/$(database)/documents/students/$(sid)).data.archived
         && request.resource.data.enrollmentTimeline==getAfter(/databases/$(database)/documents/students/$(sid)).data.enrollmentTimeline
         && request.resource.data.name==getAfter(/databases/$(database)/documents/students/$(sid)).data.name

@@ -40,7 +40,11 @@ class ClassSite {
 class StudentSummary {
   final String id, name;
   final bool archived;
-  const StudentSummary(this.id, this.name, {this.archived = false});
+
+  /// 老師填寫的年級（1～12）與填寫時的民國學年度，從學生主檔同步過來。
+  final int? grade, gradeSchoolYear;
+  const StudentSummary(this.id, this.name,
+      {this.archived = false, this.grade, this.gradeSchoolYear});
 }
 
 class Enrollment {

@@ -22,6 +22,8 @@ import 'package:widgetbook_gallery/usecases/roster_live_preview.dart'
     as _widgetbook_gallery_usecases_roster_live_preview;
 import 'package:widgetbook_gallery/usecases/session_components.dart'
     as _widgetbook_gallery_usecases_session_components;
+import 'package:widgetbook_gallery/usecases/settings_components.dart'
+    as _widgetbook_gallery_usecases_settings_components;
 import 'package:widgetbook_gallery/usecases/student_components.dart'
     as _widgetbook_gallery_usecases_student_components;
 import 'package:widgetbook_gallery/usecases/student_overview.dart'
@@ -780,6 +782,41 @@ final directories = <_widgetbook.WidgetbookNode>[
                   ),
                 ],
               ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'settings',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'SchoolYearStartCard',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Disabled (no permission)',
+                    builder: _widgetbook_gallery_usecases_settings_components
+                        .disabled,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Save failed',
+                    builder: _widgetbook_gallery_usecases_settings_components
+                        .saveFailed,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Saved default date',
+                    builder: _widgetbook_gallery_usecases_settings_components
+                        .savedDefault,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Saving',
+                    builder:
+                        _widgetbook_gallery_usecases_settings_components.saving,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Unsaved change',
+                    builder: _widgetbook_gallery_usecases_settings_components
+                        .unsavedChange,
+                  ),
+                ],
+              )
             ],
           ),
           _widgetbook.WidgetbookFolder(

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:stream_transform/stream_transform.dart';
 import '../model/roster/roster_models.dart';
+import '../model/student/student_grade.dart';
 import 'roster_repository.dart';
 import '../model/roster/roster_command_failure.dart';
 import '../utils/shared_stream_cache.dart';
@@ -162,16 +163,17 @@ class FirebaseRosterRepository implements RosterRepository {
 
   @override
   Stream<DataSnapshot<List<StudentSummary>>> watchStudents(String locationId) =>
-      _query(
-          'students:$locationId',
-          locationId,
-          () => firestore.collection('student_summaries').where('locationIds',
-              arrayContains: locationId)).map((snapshot) => DataSnapshot(
-          snapshot.data
-              .map(
-                  (data) => StudentSummary(data['_documentId'] as String, data['name'] as String, archived: data['archived'] == true))
-              .toList(),
-          fromCache: snapshot.fromCache));
+      _query('students:$locationId', locationId, () => firestore.collection('student_summaries').where('locationIds', arrayContains: locationId))
+          .map((snapshot) => DataSnapshot(
+              snapshot.data
+                  .map((data) => StudentSummary(
+                      data['_documentId'] as String, data['name'] as String,
+                      archived: data['archived'] == true,
+                      grade: (data['grade'] as num?)?.toInt(),
+                      gradeSchoolYear:
+                          (data['gradeSchoolYear'] as num?)?.toInt()))
+                  .toList(),
+              fromCache: snapshot.fromCache));
 
   @override
   Stream<DataSnapshot<List<Enrollment>>> watchEnrollments(String locationId,
@@ -274,6 +276,46 @@ class FirebaseRosterRepository implements RosterRepository {
     }
     if (_access?.uid != access.uid) throw StateError('帳號已切換，請重新確認儲存結果');
     return result;
+  }
+
+  static const schoolYearPath = 'app_config/school_year';
+
+  @override
+  Stream<SchoolYearStart> watchSchoolYearStart() =>
+      watchAccess().switchMap((access) {
+        if (access == null) return Stream.value(SchoolYearStart.fallback);
+        return firestore
+            .doc(schoolYearPath)
+            .snapshots()
+            .map((doc) => SchoolYearStart.fromJson(doc.data()))
+            .transform(StreamTransformer<SchoolYearStart,
+                    SchoolYearStart>.fromHandlers(
+                handleError: (Object error, StackTrace stack, sink) {
+          // 開學日只影響年級顯示與排序；讀不到時用預設值，名冊照常顯示。
+          sink.add(SchoolYearStart.fallback);
+        })).distinct();
+      });
+
+  @override
+  Future<void> saveSchoolYearStart(SchoolYearStart start) async {
+    final access = _access;
+    if (access == null || !access.isManager) {
+      throw const RosterCommandFailure('permission-denied');
+    }
+    if (!SchoolYearStart.isValid(start.month, start.day)) {
+      throw const RosterCommandFailure('invalid-argument');
+    }
+    try {
+      await firestore.doc(schoolYearPath).set({
+        ...start.toJson(),
+        'updatedBy': access.uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }).withRequestTimeout();
+    } on TimeoutException {
+      throw const RosterCommandFailure('deadline-exceeded');
+    } on FirebaseException catch (error) {
+      throw RosterCommandFailure(error.code);
+    }
   }
 
   Future<void> dispose() async {

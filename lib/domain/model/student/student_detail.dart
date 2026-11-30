@@ -1,3 +1,6 @@
+import '../roster/roster_models.dart';
+import 'student_grade.dart';
+
 class StudentDetail {
   static const defaultMotto = '每天都是，更棒的自己！';
   static const _unchanged = Object();
@@ -16,6 +19,12 @@ class StudentDetail {
   final DateTime birthday;
   final String idNumber;
   final String school;
+
+  /// 老師填寫的年級（1～12）與填寫時的民國學年度（FB-A8）。
+  final int? grade, gradeSchoolYear;
+
+  /// 載入時的民國學年度，依管理者設定的開學日計算；不寫進資料庫。
+  final int? schoolYear;
   final String email;
   final EconomicStatus economicStatus;
 
@@ -100,7 +109,29 @@ class StudentDetail {
     this.avatar,
     this.profileFileName,
     required this.description,
+    this.grade,
+    this.gradeSchoolYear,
+    this.schoolYear,
   });
+
+  /// 現在的年級：每過一個開學日加一。
+  int? get currentGrade => StudentGrade.current(
+      grade, gradeSchoolYear, schoolYear ?? gradeSchoolYear ?? 0);
+
+  /// 表單選了 [selected] 之後要存的年級欄位。沒有改變時沿用原值，
+  /// 避免只是打開、存檔就把填寫學年度改掉。
+  ({int? grade, int? gradeSchoolYear}) gradeFieldsFor(int? selected) {
+    if (selected == currentGrade) {
+      return (grade: grade, gradeSchoolYear: gradeSchoolYear);
+    }
+    if (selected == null) return (grade: null, gradeSchoolYear: null);
+    return (
+      grade: selected,
+      gradeSchoolYear: schoolYear ??
+          StudentGrade.schoolYearOf(
+              BusinessDate.today().value, SchoolYearStart.fallback)
+    );
+  }
 
   factory StudentDetail.fromJson(Map<String, dynamic> input) {
     final json = {...StudentDetail.empty().toJson(), ...input};
@@ -153,6 +184,8 @@ class StudentDetail {
       avatar: json['avatar'],
       profileFileName: json['profileFileName'],
       description: json['description'],
+      grade: (json['grade'] as num?)?.toInt(),
+      gradeSchoolYear: (json['gradeSchoolYear'] as num?)?.toInt(),
     );
   }
 
@@ -203,6 +236,8 @@ class StudentDetail {
       'avatar': avatar,
       'profileFileName': profileFileName,
       'description': description,
+      'grade': grade,
+      'gradeSchoolYear': gradeSchoolYear,
     };
   }
 
@@ -296,6 +331,9 @@ class StudentDetail {
     Object? avatar = _unchanged,
     Object? profileFileName = _unchanged,
     String? description,
+    Object? grade = _unchanged,
+    Object? gradeSchoolYear = _unchanged,
+    int? schoolYear,
   }) {
     return StudentDetail(
       persistedProfile: persistedProfile ?? this.persistedProfile,
@@ -354,6 +392,11 @@ class StudentDetail {
           ? this.profileFileName
           : profileFileName as String?,
       description: description ?? this.description,
+      grade: identical(grade, _unchanged) ? this.grade : grade as int?,
+      gradeSchoolYear: identical(gradeSchoolYear, _unchanged)
+          ? this.gradeSchoolYear
+          : gradeSchoolYear as int?,
+      schoolYear: schoolYear ?? this.schoolYear,
     );
   }
 }

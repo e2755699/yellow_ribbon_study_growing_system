@@ -17,6 +17,7 @@ import '../../components/roster/enrollment_fields.dart';
 import '../../components/roster/enrollment_change_form.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/mixin/yb_toobox.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_detail.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_grade.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/repo/students_repo.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/storage_service.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -47,6 +48,9 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
   DateTime? _birthday;
   String? _idNumber;
   String? _school;
+
+  /// 表單上顯示的「現在年級」；存檔時由 [StudentDetail.gradeFieldsFor] 換算。
+  int? _grade;
   String? _email;
   String? _guardianName;
   String? _guardianIdNumber;
@@ -112,6 +116,7 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
     _birthday = widget.studentDetail.birthday;
     _idNumber = widget.studentDetail.idNumber;
     _school = widget.studentDetail.school;
+    _grade = widget.studentDetail.currentGrade;
     _email = widget.studentDetail.email;
     _economicStatus = widget.studentDetail.economicStatus;
     _guardianName = widget.studentDetail.guardianName;
@@ -173,11 +178,36 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
           .showSnackBar(const SnackBar(content: Text('就讀異動已儲存，名冊依生效日期更新')));
   }
 
+  Widget _gradeDropdown(bool disabled) {
+    final grade = _grade;
+    return DropdownButtonFormField<int?>(
+      key: const Key('student-grade-input'),
+      // 與本表單其他下拉選單一致，用 value 讓檢視模式重新讀取資料時跟著更新。
+      // ignore: deprecated_member_use
+      value: grade,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: '年級'),
+      items: [
+        const DropdownMenuItem<int?>(value: null, child: Text('未填')),
+        for (var g = StudentGrade.min; g <= StudentGrade.max; g++)
+          DropdownMenuItem<int?>(value: g, child: Text(StudentGrade.label(g))),
+        // 已超過高三的舊資料仍要能顯示，否則下拉選單沒有對應的值。
+        if (grade != null && !StudentGrade.isValid(grade))
+          DropdownMenuItem<int?>(value: grade, child: const Text('請更新年級')),
+      ],
+      onChanged: disabled ? null : (value) => setState(() => _grade = value),
+    );
+  }
+
   /// 獲取當前表單資料並驗證，供外部調用
   Future<StudentDetail?> getFormDataIfValid() async {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
+      final grade = widget.studentDetail.gradeFieldsFor(_grade);
       return StudentDetail(
+        grade: grade.grade,
+        gradeSchoolYear: grade.gradeSchoolYear,
+        schoolYear: widget.studentDetail.schoolYear,
         id: widget.studentDetail.id,
         locationId: _locationId,
         enrollmentStartDate: _enrollmentDate.value,
@@ -571,11 +601,26 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
                         onSaved: (value) => _phone = value,
                         enabled: !state.isView && !isBusy,
                       ),
-                      TextFormField(
-                        initialValue: _school,
-                        decoration: const InputDecoration(labelText: '學校'),
-                        onSaved: (value) => _school = value,
-                        enabled: !state.isView && !isBusy,
+                      // FB-A8：年級放在學校右邊同一排。
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: TextFormField(
+                              initialValue: _school,
+                              decoration:
+                                  const InputDecoration(labelText: '學校'),
+                              onSaved: (value) => _school = value,
+                              enabled: !state.isView && !isBusy,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: _gradeDropdown(state.isView || isBusy),
+                          ),
+                        ],
                       ),
                       EnrollmentFields(
                           sites: context.read<StudentDetailCubit>().sites,

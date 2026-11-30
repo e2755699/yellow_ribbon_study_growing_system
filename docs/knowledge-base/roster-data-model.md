@@ -16,10 +16,11 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 | --- | --- | --- | --- |
 | `student_enrollments/{入班ID}` | 一段入班期間 | `studentId`、`locationId`、`startDate`、`endDateExclusive`、`startKnown` | 原始紀錄；查詢用 |
 | `students/{學生ID}` | 學生 | `enrollmentTimeline`（這位學生所有入班期間）、`timelineSites`（曾待過的據點）、`enrollmentRevision`、`revision` | 規則確認「這位學生當天在這個據點」（`firebase/roster.rules:117`） |
-| `student_summaries/{學生ID}` | 學生摘要 | `enrollmentTimeline`、`locationIds` | 規則判斷老師能不能看這位學生；與 `students` 交叉核對 |
+| `student_summaries/{學生ID}` | 學生摘要 | `enrollmentTimeline`、`locationIds`、`name`、`grade`、`gradeSchoolYear` | 規則判斷老師能不能看這位學生；與 `students` 交叉核對。學生列表與每日名冊依這裡的年級、姓名排序（FB-A8） |
 | `yellow_ribbon_counts/{學生ID}` | 學生的緞帶餘額 | `locationIds`（所屬據點）；`totalCount`／`usedCount` 不因本次改動變更 | 規則確認老師對該學生的據點有權限（`roster.rules:329`） |
 | `membership_indexes/{據點ID}` | 一個據點 | `entries`（這個據點所有入班期間，key 為入班 ID）、`changedEnrollmentIds` | 存出席／表現時，交易讀整個據點的名冊（`lib/domain/roster/roster_commands.dart:296`）；規則核對入班紀錄（`roster.rules:36`） |
 | `app_config/roster` | 全域閘門 | `status`、`legacyWritesBlocked`、`clientWritesEnabled` | 切換期間控制能不能寫入 |
+| `app_config/school_year` | 開學日（年級升級日） | `startMonth`、`startDay`、`updatedBy`、`updatedAt` | 只有 manager／owner 能寫；沒有文件時用 9 月 1 日（FB-A10 #51） |
 
 ## 哪個操作寫哪些文件
 
@@ -30,7 +31,7 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 | 新增學生 `enrollStudent`（`:552-618`） | `students`、`student_enrollments`、`student_summaries`、`yellow_ribbon_counts`（0／0）、`membership_indexes/{據點}` |
 | 轉據點／結束就讀／更正期間 `changeEnrollment`、`correctEnrollment`（`:648` 起） | 相關的 `student_enrollments`、`students` 的時間軸、`student_summaries`、`yellow_ribbon_counts.locationIds`、受影響據點的 `membership_indexes` |
 | 存出席或表現 `saveRecord(s)`（`:273` 起） | `attendance_records`／`performance_records`；評分影響緞帶時一併更新 `yellow_ribbon_counts`。寫入前讀 `membership_indexes/{據點}` 確認學生當天在名冊上 |
-| 修改學生資料 `updateProfile`（`:479`） | `students`；改名時同步 `student_summaries.name` |
+| 修改學生資料 `updateProfile`（`:479`） | `students`；改名或改年級時同步 `student_summaries` 的 `name`、`grade`、`gradeSchoolYear` |
 | 兌換緞帶 `redeemRibbon`（`:820`） | `yellow_ribbon_counts`、`ribbon_events` |
 | 設定課堂 `setSession`（`:454`） | `class_sessions/{日期}.{據點}` |
 
@@ -46,3 +47,14 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 
 - **當天入班當天離班／轉據點（2026-10-04 修正，`990c2da`）**：封存或轉據點會把舊期間的結束日設成生效日。生效日等於入班日時，期間變成零天，被 `roster.rules:388` 的 `startDate < endDateExclusive` 拒絕，整筆交易失敗，App 顯示「沒有操作權限」。修正方式：`_membership` 先檢查，不符合就回傳 `same-day-enrollment`，訊息是「這位學生今天才入班，離班或轉據點最早要從明天開始生效」。規則沒有改。若要改成「當天封存視為取消入班」，規則也要一起改，需使用者決定。
 - **App 與規則檢查不一致的風險**：這次的 bug 屬於「App 允許、規則拒絕」。規則拒絕一律回傳 permission-denied，畫面看不出真正原因。建議逐一比對每個操作的 App 端檢查與規則（已建議 Codex 做）。
+
+## 年級與排序（FB-A8 #39、FB-A10 #51，2026-11-30）
+
+- **已確認需求**：使用者 2026-11-30 決定新增手動年級欄位，不用生日推算；年級放在表單「學校」右邊同一排；每年開學日自動升一級，開學日由管理者設定，老師看不到這個設定。
+- **資料**：`students` 和 `student_summaries` 都存 `grade`（1～12，小一～高三）與 `gradeSchoolYear`（填寫時的民國學年度）。兩個欄位一起填、一起清除；同一筆交易同步寫入兩份文件，rules 比對兩邊一致。
+- **自動升級不改資料**：現在年級＝`grade`＋（目前學年度－`gradeSchoolYear`）。目前學年度從 `app_config/school_year` 的月日起算。超過 12 顯示「請更新年級」。這樣做不需要排程或 Cloud Functions，Spark 方案也能用。
+- **排序**：學生列表（`StudentsRepo.watch`）與每日名冊（`RosterPolicy.members`）都用 `StudentOrder.compare`：年級由低到高，沒填或超過高三排最後；同年級依姓名筆畫；再相同依學生 ID。
+- **筆畫**：用 Big5 字序表 `lib/domain/utils/stroke_order_table.g.dart`，由 `tool/generate_stroke_order_table.py` 產生。Big5 常用字依筆畫、同筆畫依部首排列；次常用字排在常用字之後，不在 Big5 的字再排在後面。
+- **相容**：沒填年級時，新增學生不送年級欄位，所以舊 rules 下仍能新增學生；舊版 App 只改姓名不會動到年級。新版 App 要先部署 rules，才能存年級與開學日。
+- **未驗**：rules 由 GitHub Actions 的 emulator 測試；正式部署與 iPad 實機尚未驗收。
+

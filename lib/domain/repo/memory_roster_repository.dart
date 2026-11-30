@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../model/roster/roster_models.dart';
+import '../model/student/student_grade.dart';
 import 'roster_repository.dart';
 import '../model/roster/roster_command_failure.dart';
 
@@ -16,12 +17,15 @@ class MemoryRosterRepository implements RosterRepository {
   final receipts = <String, Map<String, dynamic>>{};
   final failStudents = <String>{};
   Completer<void>? saveGate;
+  SchoolYearStart schoolYearStart;
+  Object? schoolYearSaveError;
   MemoryRosterRepository(
       {this.access,
       this.sites = const [],
       this.students = const [],
       this.enrollments = const [],
       this.records = const [],
+      this.schoolYearStart = SchoolYearStart.fallback,
       this.sessions = const []});
   void notify() => events.add(null);
   Stream<T> _watch<T>(T Function() value) => Stream.multi((out) {
@@ -188,6 +192,25 @@ class MemoryRosterRepository implements RosterRepository {
     receipts[operationId] = result;
     notify();
     return result;
+  }
+
+  @override
+  Stream<SchoolYearStart> watchSchoolYearStart() =>
+      _watch(() => schoolYearStart).distinct();
+
+  @override
+  Future<void> saveSchoolYearStart(SchoolYearStart start) async {
+    await saveGate?.future;
+    final error = schoolYearSaveError;
+    if (error != null) throw error;
+    if (access?.isManager != true) {
+      throw const RosterCommandFailure('permission-denied');
+    }
+    if (!SchoolYearStart.isValid(start.month, start.day)) {
+      throw const RosterCommandFailure('invalid-argument');
+    }
+    schoolYearStart = start;
+    notify();
   }
 
   Future<void> dispose() => events.close();
