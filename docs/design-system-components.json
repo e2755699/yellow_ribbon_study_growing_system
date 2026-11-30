@@ -276,6 +276,128 @@
       "cases": [
         "Admin sign in"
       ]
+    },
+    {
+      "name": "StudentOverviewView",
+      "source": "lib/main/components/overview/student_overview_view.dart",
+      "cases": [
+        "Overview month",
+        "Overview week",
+        "Overview single site",
+        "Overview loading",
+        "Overview empty",
+        "Overview error"
+      ]
+    },
+    {
+      "name": "StudentOverviewReportView",
+      "source": "lib/main/components/overview/student_overview_report_view.dart",
+      "cases": [
+        "Attendance report sick leave",
+        "Leave report",
+        "Attention report",
+        "Absence alert report year",
+        "Report filtered empty"
+      ]
+    },
+    {
+      "name": "OverviewMetricTile",
+      "source": "lib/main/components/overview/overview_blocks.dart",
+      "cases": [
+        "Metric better",
+        "Metric worse",
+        "Metric no comparison"
+      ]
+    },
+    {
+      "name": "OverviewTrendChart",
+      "source": "lib/main/components/overview/overview_charts.dart",
+      "cases": [
+        "Daily trend month",
+        "Monthly trend year",
+        "Trend without records"
+      ]
+    },
+    {
+      "name": "OverviewLegend",
+      "source": "lib/main/components/overview/overview_charts.dart",
+      "cases": [
+        "Attendance legend"
+      ]
+    },
+    {
+      "name": "OverviewDonutChart",
+      "source": "lib/main/components/overview/overview_charts.dart",
+      "cases": [
+        "Leave share",
+        "Leave share single category"
+      ]
+    },
+    {
+      "name": "OverviewSparkline",
+      "source": "lib/main/components/overview/overview_charts.dart",
+      "cases": [
+        "Sparkline with gap"
+      ]
+    },
+    {
+      "name": "OverviewPeriodSelector",
+      "source": "lib/main/components/overview/overview_controls.dart",
+      "cases": [
+        "Period week or month",
+        "Period day to year"
+      ]
+    },
+    {
+      "name": "AdminNavigationBar",
+      "source": "lib/main/components/overview/overview_controls.dart",
+      "cases": [
+        "Admin navigation demo",
+        "Admin navigation monthly report"
+      ]
+    },
+    {
+      "name": "OverviewNotice",
+      "source": "lib/main/components/overview/overview_blocks.dart",
+      "cases": [
+        "Notice loading",
+        "Notice error retry"
+      ]
+    },
+    {
+      "name": "OverviewReportTable",
+      "source": "lib/main/components/overview/overview_blocks.dart",
+      "cases": [
+        "Report table"
+      ]
+    },
+    {
+      "name": "OverviewCellText",
+      "source": "lib/main/components/overview/overview_blocks.dart",
+      "cases": [
+        "Cell text with subtitle"
+      ]
+    },
+    {
+      "name": "OverviewStatusChip",
+      "source": "lib/main/components/overview/overview_blocks.dart",
+      "cases": [
+        "Status chips"
+      ]
+    },
+    {
+      "name": "OverviewSiteField",
+      "source": "lib/main/components/overview/student_overview_view.dart",
+      "cases": [
+        "Site filter all sites"
+      ]
+    },
+    {
+      "name": "OverviewUpdateStatus",
+      "source": "lib/main/components/overview/student_overview_view.dart",
+      "cases": [
+        "Update status"
+      ]
     }
     ,{
       "name": "SchoolYearStartCard",

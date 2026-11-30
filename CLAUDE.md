@@ -116,6 +116,7 @@ context.push('${YbRoute.studentDetail.routeName}/${Operate.create.name}/null');
 ## 資料與 Firebase 注意事項
 
 - **即時更新是本系統的不動規則**：多台裝置同時使用時，一台寫入的資料（學生、出席、表現、黃絲帶等）必須即時反映在其他裝置上，不能只靠返回頁面或重開 App 才刷新。新增或修改讀取流程時使用 Firestore `.snapshots()` 訂閱，不要新增只用 `.get()` 讀一次的畫面資料。PR #8 已使用名冊、學生、歷史訂閱；生命週期與錯誤保留規則見 `docs/best_practices/realtime_subscription_overview.md`。
+  - **例外：後台網站（`lib/admin_main.dart`）的學生概況 dashboard 不適用此規則**（使用者 2026-11-30 決定）：進入頁面（含從明細或月報回來）抓一次最新資料，之後每 15 分鐘重抓，瀏覽器分頁隱藏時暫停；權限與據點清單仍維持訂閱。iPad App 與月出席報表維持即時訂閱。細節見 `docs/knowledge-base/admin-student-overview.md`。
 - 每日資料由 `RosterRepository` 存取，日期有效的 `student_enrollments` 組成名冊；出席／表現以逐生每日文件保存、整批交易提交。舊整班文件只作遷移來源，不恢復已刪除的舊 Repo。集合、ID 與相容規則以 `roster_models.dart`、`roster_commands.dart` 及 `firebase/roster.rules` 為準，說明見 `docs/knowledge-base/daily-attendance.md`。
 - 學生資料解析同時存在於 `StudentsRepo.getById()` 與 `load()`。新增欄位時核對這兩處，以及 `StudentDetail` 的建構子、`empty`、`copyWith`、`toJson` 和表單儲存流程。
 - 可空欄位的 `copyWith` 不一定支援用 `null` 清除值；修改附件清除等流程時要檢查實際語意。

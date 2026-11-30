@@ -26,6 +26,8 @@ import 'package:widgetbook_gallery/usecases/settings_components.dart'
     as _widgetbook_gallery_usecases_settings_components;
 import 'package:widgetbook_gallery/usecases/student_components.dart'
     as _widgetbook_gallery_usecases_student_components;
+import 'package:widgetbook_gallery/usecases/student_overview.dart'
+    as _widgetbook_gallery_usecases_student_overview;
 
 final directories = <_widgetbook.WidgetbookNode>[
   _widgetbook.WidgetbookFolder(
@@ -258,6 +260,245 @@ final directories = <_widgetbook.WidgetbookNode>[
                     name: 'Signing out',
                     builder: _widgetbook_gallery_usecases_session_components
                         .signingOut,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'overview',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'AdminNavigationBar',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Admin navigation demo',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.navDemo,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Admin navigation monthly report',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .navMonthly,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewCellText',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Cell text with subtitle',
+                    builder: _widgetbook_gallery_usecases_student_overview.cell,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewDonutChart',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Leave share',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.donut,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Leave share single category',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .donutSingle,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewLegend',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Attendance legend',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.legend,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewMetricTile',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Metric better',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .metricBetter,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Metric no comparison',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .metricNone,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Metric worse',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .metricWorse,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewNotice',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Notice error retry',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .noticeError,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Notice loading',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .noticeLoading,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewPeriodSelector',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Period day to year',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .periodReport,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Period week or month',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .periodHome,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewReportTable',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Report table',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.table,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewSiteField',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Site filter all sites',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.siteField,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewSparkline',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Sparkline with gap',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.sparkline,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewStatusChip',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Status chips',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.chips,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewTrendChart',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Daily trend month',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .trendMonth,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Monthly trend year',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.trendYear,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Trend without records',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .trendEmpty,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewUpdateStatus',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Update status',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .updateStatus,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'StudentOverviewReportView',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Absence alert report year',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportAlerts,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Attendance report sick leave',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportAttendance,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Attention report',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportAttention,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Leave report',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportLeave,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Report filtered empty',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportFilteredEmpty,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'StudentOverviewView',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview empty',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewEmpty,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview error',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewError,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview loading',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewLoading,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview month',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewMonth,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview single site',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewSite,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview week',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewWeek,
                   ),
                 ],
               ),

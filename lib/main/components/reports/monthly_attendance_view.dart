@@ -16,13 +16,17 @@ class MonthlyAttendanceView extends StatelessWidget {
       required this.onRetry,
       this.demo = false,
       this.onExit,
-      this.onTheme});
+      this.onTheme,
+      this.navigation});
   final MonthlyAttendanceState state;
   final ValueChanged<DateTime> onMonth;
   final ValueChanged<String?> onSite;
   final VoidCallback onDownload, onRetry;
   final VoidCallback? onExit, onTheme;
   final bool demo;
+
+  /// 後台共同導覽列；提供時取代本頁原本的品牌列（WEB-A2）。
+  final Widget? navigation;
   @override
   Widget build(BuildContext context) {
     final ds = SystemTheme.of(context),
@@ -62,6 +66,9 @@ class MonthlyAttendanceView extends StatelessWidget {
     return SingleChildScrollView(
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (navigation != null)
+        navigation!
+      else
       Padding(
           padding: EdgeInsets.only(bottom: gap),
           child: Wrap(
