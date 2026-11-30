@@ -91,7 +91,7 @@ class _AdminLoginViewState extends State<AdminLoginView> {
                                               fontWeight: FontWeight.w700,
                                               color: ds.color('primaryText'))),
                                       SizedBox(height: gap / 2),
-                                      Text('月出席報表，一處查看與下載。',
+                                      Text('學生概況與月出席報表，一處查看。',
                                           style: TextStyle(
                                               fontSize: ds.metric('bodySize'),
                                               color:
@@ -176,7 +176,7 @@ class _AdminLoginViewState extends State<AdminLoginView> {
                                           style: OutlinedButton.styleFrom(
                                               minimumSize:
                                                   const Size.fromHeight(44)),
-                                          child: const Text('先看示範報表')),
+                                          child: const Text('先看示範資料')),
                                       SizedBox(height: gap),
                                       Text('使用目前 App 的帳號登入；可查看的據點依既有授權。',
                                           style: TextStyle(
