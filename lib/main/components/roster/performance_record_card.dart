@@ -26,6 +26,9 @@ class PerformanceRecordCard extends StatelessWidget {
     'englishPerformanceRating': '英文',
     'socialPerformanceRating': '社會',
   };
+
+  /// 依北區回饋（FB-A5 #36）不再評分的項目：畫面不顯示，既有資料保留。
+  static const retiredMetrics = {'classPerformanceRating'};
   @override
   Widget build(BuildContext context) {
     final ds = SystemTheme.of(context),
@@ -67,7 +70,8 @@ class PerformanceRecordCard extends StatelessWidget {
                   ? null
                   : (value) => onChanged!(
                       'performanceRating', value == '' ? null : value)),
-          for (final metric in metrics.entries) ...[
+          for (final metric in metrics.entries
+              .where((m) => !retiredMetrics.contains(m.key))) ...[
             SizedBox(height: gap),
             Text(metric.value,
                 style: TextStyle(

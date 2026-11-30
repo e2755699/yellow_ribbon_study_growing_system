@@ -24,6 +24,15 @@
 
 依使用者 2026-10-03 指示，預設採 **commit → PR → 使用者 review 與驗收**。實作、自動驗證及自行 review 後提交功能分支並建立／更新 PR；尚未完成的 iPad／人工驗收列清楚，不再另問「能否先提交」。任務保持待驗收直到使用者確認；合併與部署另依指示執行。細節以專案 `yellow-ribbon-story-workflow` Phase 9 為準。
 
+依使用者 2026-11-29 指示，回報的修改採 **issue → PR → 完工證明**：
+
+- 每一項先建 GitHub issue，標題放看板 ID（例如 `[FB-A1]`），內文寫現況、要改成、不做與驗收條件。
+- 一個 issue 開一個 PR，PR 寫 `Closes #N`。
+- PR 依 `.github/pull_request_template.md` 附完工證明：驗收條件逐條附證據、改前／改後截圖、自動檢查結果、未驗項目、上線注意事項。
+- 截圖放 `evidence` 分支。**repo 是公開的**，issue、PR、截圖只能用測試資料，不寫學生、家長、老師的姓名或 LINE 原文中的個資。
+
+範例見 `docs/testing/2026-11-29-north-feedback-1106.md`。
+
 ## 專案概況與技術棧
 
 黃絲帶學習成長系統是供學習輔導機構使用的 Flutter 應用，主要頁面包含登入、學生資料、每日出席、每日表現、個人歷史表現與成長報告。Repository 包含 Android、iOS 與 Web 平台目錄；README 的功能清單不代表每項功能均已完整實作。

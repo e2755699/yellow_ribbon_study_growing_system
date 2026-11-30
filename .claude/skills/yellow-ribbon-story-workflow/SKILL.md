@@ -263,6 +263,7 @@ v1 只有分組、數量、依賴、狀態。結構被 review 過才寫每個 ta
 - 一個功能一條 branch（沿用 repo 慣例：`<type>/<slug>`，例如 `fix/delete-student-ribbon-count`、`upgrade/flutter-3.47`）
 - **PR 在實作與自動驗證完成後建立，使用者在 PR 階段 review／驗收**，task 在同一條 branch 上累積 commit
 - PR 描述寫一行指回 working doc 路徑，不要把 spec 複製進 PR —— doc 是唯一的 source of truth
+- **使用者回報的修改清單（2026-11-29 起）**改用 issue 追蹤：每一項一個 GitHub issue（標題帶看板 ID，內文含驗收條件），一個 issue 一個 PR（`Closes #N`），PR 依 `.github/pull_request_template.md` 附完工證明，截圖放 `evidence` 分支。此時規格與驗收條件以 issue 為準，working doc 只記錄需求原話、決定與對照表。repo 公開，issue、PR、截圖只用測試資料。
 
 ---
 

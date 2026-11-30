@@ -243,47 +243,18 @@ class StudentProfileOverview extends StatelessWidget {
                   SizedBox(
                       height:
                           SystemTheme.of(context).metric('spaceMedium') * 1.25),
-                  _motto(context),
-                  SizedBox(
-                      height:
-                          SystemTheme.of(context).metric('spaceMedium') * 1.25),
                   Align(alignment: Alignment.centerRight, child: edit),
                 ]);
           }
-          final header = Row(children: [
-            Expanded(flex: 5, child: identity),
-            if (constraints.maxWidth > 830)
-              Expanded(flex: 3, child: _motto(context)),
+          // 座右銘依北區回饋（FB-A1 #32）不再顯示，資料仍保留在學生主檔。
+          return Row(children: [
+            Expanded(child: identity),
             SizedBox(
                 width: SystemTheme.of(context).metric('spaceMedium') * 1.25),
             edit,
           ]);
-          if (constraints.maxWidth > 830) return header;
-          return Column(children: [
-            header,
-            SizedBox(
-                height: SystemTheme.of(context).metric('spaceMedium') * 1.25),
-            _motto(context),
-          ]);
         }),
       );
-
-  Widget _motto(BuildContext context) => Column(children: [
-        Icon(Icons.auto_awesome_outlined,
-            size: 24, color: SystemTheme.of(context).color('warning')),
-        SizedBox(height: SystemTheme.of(context).metric('spaceMedium') * .625),
-        Text(
-            student.displayMotto == StudentDetail.defaultMotto
-                ? StudentDetail.defaultMotto.replaceFirst('，', '，\n')
-                : student.displayMotto,
-            key: const Key('student-motto'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: SystemTheme.of(context).color('secondaryText'),
-                height: 1.8,
-                fontSize: SystemTheme.of(context).metric('bodySize'),
-                letterSpacing: 3)),
-      ]);
 
   Widget _summaries(BuildContext context) =>
       LayoutBuilder(builder: (context, constraints) {

@@ -112,8 +112,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.enterText(find.widgetWithText(TextFormField, '名字'), '測試學生');
-      await tester.enterText(
-          find.byKey(const Key('student-motto-input')), '  勇敢嘗試，每天進步一點點！  ');
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('個人檔案'), 500,
@@ -129,25 +127,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(cubit.state, isA<StudentDetailError>());
       expect(cubit.state.detail.name, '測試學生');
-      expect(cubit.state.detail.motto, '勇敢嘗試，每天進步一點點！');
       repo.createResult = 'created-fixture';
       expect(await form.saveForm(), isTrue);
       await tester.pumpAndSettle();
       expect(cubit.state.detail.id, 'created-fixture');
       expect(cubit.state.isView, isTrue);
       expect(repo.students['created-fixture']?.name, '測試學生');
-      expect(repo.students['created-fixture']?.motto, '勇敢嘗試，每天進步一點點！');
-      expect(find.text('勇敢嘗試，每天進步一點點！'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('student-profile-overview')), findsOneWidget);
       await tester.tap(find.text('編輯資料'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextFormField, '測試學生'), findsOneWidget);
-      expect(
-          find.widgetWithText(TextFormField, '勇敢嘗試，每天進步一點點！'), findsOneWidget);
-      await tester.enterText(
-          find.byKey(const Key('student-motto-input')), '   ');
-      FocusManager.instance.primaryFocus?.unfocus();
+      // 座右銘依 FB-A1（#32）不再出現在表單。
+      expect(find.byKey(const Key('student-motto-input')), findsNothing);
       expect(
           await tester
               .state<StudentDetailMainSectionState>(
@@ -156,7 +148,6 @@ void main() {
           isTrue);
       await tester.pumpAndSettle();
       expect(repo.students['created-fixture']?.motto, isEmpty);
-      expect(find.text('每天都是，\n更棒的自己！'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await cubit.close();

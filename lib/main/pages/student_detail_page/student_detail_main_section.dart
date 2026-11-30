@@ -478,20 +478,6 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
                         onSaved: (value) => _name = value,
                         enabled: !state.isView && !isBusy,
                       ),
-                      TextFormField(
-                        key: const Key('student-motto-input'),
-                        initialValue: _motto,
-                        decoration: const InputDecoration(
-                          labelText: '座右銘',
-                          hintText: StudentDetail.defaultMotto,
-                          helperText: '留白時顯示「${StudentDetail.defaultMotto}」',
-                          helperMaxLines: 2,
-                        ),
-                        minLines: 1,
-                        maxLines: 3,
-                        onSaved: (value) => _motto = value?.trim() ?? '',
-                        enabled: !state.isView && !isBusy,
-                      ),
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(labelText: '性別'),
                         items: const [
@@ -1030,16 +1016,19 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
               ),
             ),
           ),
-          // if (_hasSpecialDisease)
-          //   Expanded(
-          //     child: TextFormField(
-          //       decoration: const InputDecoration(labelText: '特殊疾病描述'),
-          //       onSaved: (value) => _specialDiseaseDescription = value,
-          //       enabled: !state.isView && !isBusy,
-          //     ),
-          //   ),
         ],
       ),
+      if (_hasSpecialDisease)
+        TextFormField(
+          key: const Key('student-special-disease-description-input'),
+          initialValue: _specialDiseaseDescription,
+          enabled: !state.isView && !isBusy,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: '特殊疾病說明'),
+          onChanged: (value) => _specialDiseaseDescription = value,
+          onSaved: (value) => _specialDiseaseDescription = value?.trim(),
+        ),
       Row(
         children: [
           Expanded(
@@ -1076,16 +1065,19 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
               ),
             ),
           ),
-          // if (_isSpecialStudent)
-          //   Expanded(
-          //     child: TextFormField(
-          //       enabled: !state.isView && !isBusy,
-          //       decoration: const InputDecoration(labelText: '特殊學生描述'),
-          //       onSaved: (value) => _specialStudentDescription = value,
-          //     ),
-          //   ),
         ],
       ),
+      if (_isSpecialStudent)
+        TextFormField(
+          key: const Key('student-special-student-description-input'),
+          initialValue: _specialStudentDescription,
+          enabled: !state.isView && !isBusy,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: '特殊學生說明'),
+          onChanged: (value) => _specialStudentDescription = value,
+          onSaved: (value) => _specialStudentDescription = value?.trim(),
+        ),
     ]);
   }
 
