@@ -164,9 +164,13 @@ class StudentDetailCubit extends Cubit<StudentDetailState> {
 
   void createStudentDetail({Operate operate = Operate.view}) {
     _createSubmission = null;
+    // 新增學生時用目前學年度記錄年級（依管理者設定的開學日）。
+    final repo =
+        GetIt.I.isRegistered<StudentsRepo>() ? GetIt.I<StudentsRepo>() : null;
     emit(StudentDetailLoaded(
-        detail: StudentDetail.empty()
-            .copyWith(enrollmentStartDate: BusinessDate.today().value),
+        detail: StudentDetail.empty().copyWith(
+            enrollmentStartDate: BusinessDate.today().value,
+            schoolYear: repo?.currentSchoolYear()),
         operate: operate));
   }
 

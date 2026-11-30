@@ -21,7 +21,7 @@ try {
   }
   $env:ROSTER_RULES_PORT='8194'
   Set-Location firebase/tests
-  & firebase.cmd emulators:exec --config ../roster-client-emulator.json --project demo-yellow-ribbon-roster --only firestore 'node --test --test-concurrency=1 roster.rules.test.cjs roster.client.rules.test.cjs roster.planner.rules.test.cjs roster.profile.rules.test.cjs'
+  & firebase.cmd emulators:exec --config ../roster-client-emulator.json --project demo-yellow-ribbon-roster --only firestore 'node --test --test-concurrency=1 roster.rules.test.cjs roster.client.rules.test.cjs roster.planner.rules.test.cjs roster.profile.rules.test.cjs roster.grade.rules.test.cjs'
   if ($LASTEXITCODE -ne 0) { throw 'Client Rules tests failed.' }
 } finally {
   Pop-Location

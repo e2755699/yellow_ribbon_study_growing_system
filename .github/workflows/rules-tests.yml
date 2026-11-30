@@ -1,0 +1,56 @@
+name: Firestore rules tests
+# Runs the roster Rules suites in an isolated demo emulator on every PR that can
+# change Rules or the client planner. Never connects to or deploys a real project.
+on:
+  pull_request:
+    paths:
+      - 'firebase/roster.rules'
+      - 'firebase/tests/**'
+      - 'lib/domain/service/roster_commands.dart'
+      - 'test/domain/roster/roster_commands_test.dart'
+      - '.github/workflows/rules-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rules-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  roster-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.17.0'
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch 3.47.5 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Generate the real Dart planner trace for today
+        env:
+          ROSTER_EXPORT_TRACE: '1'
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+          flutter test --no-pub test/domain/roster/roster_commands_test.dart --plain-name 'export production planner traces'
+      - name: Install Rules test dependencies from the lockfile
+        run: npm ci --ignore-scripts --prefix firebase/tests
+      - name: Run roster Rules suites in the demo emulator
+        working-directory: firebase/tests
+        env:
+          ROSTER_RULES_PORT: '8194'
+        run: |
+          set -euo pipefail
+          # The image ships several JDKs; the Firestore emulator needs Java 21.
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          npx --yes firebase-tools@15.37.0 emulators:exec \
+            --config ../roster-client-emulator.json \
+            --project demo-yellow-ribbon-roster --only firestore \
+            'node --test --test-concurrency=1 roster.rules.test.cjs roster.client.rules.test.cjs roster.planner.rules.test.cjs roster.profile.rules.test.cjs roster.grade.rules.test.cjs'

@@ -67,4 +67,33 @@ void main() {
     expect(commands.payload, isNull);
     expect(old.toJson().containsKey('persistedProfile'), isFalse);
   });
+  test('FB-A8 creation omits an empty grade so older Rules still accept it',
+      () async {
+    final commands = _Commands();
+    final repo = StudentsRepo(roster: commands, firestore: _NoFirestore());
+    final base = StudentDetail.empty().copyWith(
+        id: 'synthetic',
+        name: '合成學生',
+        locationId: 'a',
+        enrollmentStartDate: '2026-09-01');
+    await repo.create(base);
+    final profile = commands.payload!['profile'] as Map;
+    expect(profile.containsKey('grade'), isFalse);
+    expect(profile.containsKey('gradeSchoolYear'), isFalse);
+    await repo.create(base.copyWith(grade: 1, gradeSchoolYear: 115));
+    final graded = commands.payload!['profile'] as Map;
+    expect((graded['grade'], graded['gradeSchoolYear']), (1, 115));
+  });
+  test('FB-A8 a grade change always sends both grade fields', () async {
+    final commands = _Commands();
+    final repo = StudentsRepo(roster: commands, firestore: _NoFirestore());
+    final old = StudentDetail.fromJson(
+        {'id': 's', 'name': '合成學生', 'grade': 3, 'gradeSchoolYear': 115});
+    await repo.update('s', old.copyWith(grade: 4), expected: old);
+    expect(commands.payload!['patch'], {'grade': 4, 'gradeSchoolYear': 115});
+    await repo.update('s', old.copyWith(grade: null, gradeSchoolYear: null),
+        expected: old);
+    expect(
+        commands.payload!['patch'], {'grade': null, 'gradeSchoolYear': null});
+  });
 }

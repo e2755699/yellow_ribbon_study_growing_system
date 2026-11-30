@@ -5,6 +5,8 @@ import 'package:collection/collection.dart';
 import 'package:stream_transform/stream_transform.dart';
 import 'package:uuid/uuid.dart';
 import '../model/student/student_detail.dart';
+import '../model/student/student_grade.dart';
+import '../utils/stroke_order.dart';
 import '../model/roster/roster_models.dart';
 import 'roster_repository.dart';
 import '../utils/shared_stream_cache.dart';
@@ -24,12 +26,17 @@ class StudentsRepo {
   final RosterRepository roster;
   final _cache = SharedStreamCache<List<StudentDetail>>();
   List<StudentDetail> _students = [];
+
+  /// 最近一次訂閱到的開學日，新增學生時用來決定填寫學年度。
+  SchoolYearStart _schoolYearStart = SchoolYearStart.fallback;
+  int currentSchoolYear([String? day]) => StudentGrade.schoolYearOf(
+      day ?? BusinessDate.today().value, _schoolYearStart);
   StudentsRepo({required this.roster, FirebaseFirestore? firestore})
       : firestore = firestore ?? FirebaseFirestore.instance;
   StudentDetail getStudentDetail(String sid) =>
       _students.firstWhere((s) => s.id == sid);
   StudentDetail _parse(DocumentSnapshot<Map<String, dynamic>> doc, String day,
-      Map<String, String> siteNames) {
+      Map<String, String> siteNames, SchoolYearStart start) {
     final data = doc.data()!;
     final projection = RosterCommands.membershipProjection(
         (data['enrollmentTimeline'] as List).map(RosterCommands.map).toList(),
@@ -42,7 +49,7 @@ class StudentsRepo {
       'id': doc.id,
       if (data['birthday'] is Timestamp)
         'birthday': (data['birthday'] as Timestamp).toDate()
-    });
+    }).copyWith(schoolYear: StudentGrade.schoolYearOf(day, start));
   }
 
   /// Re-evaluate scheduled memberships while a page remains open overnight.
@@ -64,8 +71,8 @@ class StudentsRepo {
         out.onCancel = () => timer?.cancel();
       });
 
-  Stream<DataSnapshot<List<StudentDetail>>> _profile(
-          String sid, String day, Map<String, String> sites) =>
+  Stream<DataSnapshot<List<StudentDetail>>> _profile(String sid, String day,
+          Map<String, String> sites, SchoolYearStart start) =>
       firestore
           .collection('students')
           .doc(sid)
@@ -75,7 +82,7 @@ class StudentsRepo {
           // A historical summary is not permission to show cached profile data.
           .where((doc) => !doc.metadata.isFromCache)
           .map((doc) => DataSnapshot(
-              doc.exists ? [_parse(doc, day, sites)] : <StudentDetail>[],
+              doc.exists ? [_parse(doc, day, sites, start)] : <StudentDetail>[],
               fromCache: false))
           .transform(StreamTransformer.fromHandlers(
               handleError: (Object error, StackTrace stack, sink) {
@@ -118,6 +125,14 @@ class StudentsRepo {
                       day: state.day,
                       sites: {for (final site in sites) site.id: site.name}
                     ))
+            .combineLatest(
+                roster.watchSchoolYearStart(),
+                (state, start) => (
+                      rows: state.rows,
+                      day: state.day,
+                      sites: state.sites,
+                      start: _schoolYearStart = start
+                    ))
             .switchMap((state) {
           final ids = <String>{};
           for (final summary in state.rows.expand((rows) => rows)) {
@@ -139,15 +154,22 @@ class StudentsRepo {
             for (final sid in ids)
               _cache
                   .watch(
-                      '${access.uid}|${access.locationIds.join(',')}|${state.day}|$sid|${state.sites}',
-                      () => _profile(sid, state.day, state.sites))
+                      '${access.uid}|${access.locationIds.join(',')}|${state.day}|$sid|${state.sites}|${state.start}',
+                      () => _profile(sid, state.day, state.sites, state.start))
                   .where((snapshot) => !snapshot.fromCache)
           ];
           return profiles.first
               .combineLatestAll(profiles.skip(1))
               .map((snapshots) {
+            // FB-A8：年級由低到高、同年級依姓名筆畫，和每日名冊一致。
             _students = snapshots.expand((s) => s.data).toList()
-              ..sort((a, b) => a.id!.compareTo(b.id!));
+              ..sort((a, b) => StudentOrder.compare(
+                  gradeA: a.currentGrade,
+                  nameA: a.name,
+                  idA: a.id!,
+                  gradeB: b.currentGrade,
+                  nameB: b.name,
+                  idB: b.id!));
             return List<StudentDetail>.unmodifiable(_students);
           });
         });
@@ -165,8 +187,16 @@ class StudentsRepo {
                       day: day,
                       sites: {for (final site in sites) site.id: site.name}
                     ))
-            .switchMap((state) => _profile(id, state.day, state.sites)
-                .map((snapshot) => snapshot.data.firstOrNull));
+            .combineLatest(
+                roster.watchSchoolYearStart(),
+                (state, start) => (
+                      day: state.day,
+                      sites: state.sites,
+                      start: _schoolYearStart = start
+                    ))
+            .switchMap((state) =>
+                _profile(id, state.day, state.sites, state.start)
+                    .map((snapshot) => snapshot.data.firstOrNull));
       });
   Future<List<StudentDetail>> load() => watch().first.withRequestTimeout();
   Future<StudentDetail?> getById(String id) =>
@@ -205,7 +235,10 @@ class StudentsRepo {
       'studentId': sid,
       'locationId': student.locationId,
       'startDate': student.enrollmentStartDate,
+      // 沒填年級時不送欄位，舊版 rules 下仍可新增學生。
       'profile': profileValues(student)
+        ..removeWhere((key, value) =>
+            RosterCommands.gradeFields.contains(key) && value == null)
     });
     return sid;
   }
@@ -224,6 +257,12 @@ class StudentsRepo {
             .equals(base[entry.key], entry.value))
           entry.key: entry.value
     };
+    // 年級和填寫學年度一定一起送，指令與 rules 才能檢查兩者一致。
+    if (RosterCommands.gradeFields.any(patch.containsKey)) {
+      for (final key in RosterCommands.gradeFields) {
+        patch[key] = next[key];
+      }
+    }
     if (patch.isEmpty) return;
     final persisted = expected.persistedProfile;
     final remoteBase = persisted == null
