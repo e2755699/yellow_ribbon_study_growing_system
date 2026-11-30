@@ -10,10 +10,10 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Admin Web build failed.' }
   $indexPath = Join-Path $OutputDirectory 'index.html'
   $index = [IO.File]::ReadAllText((Join-Path $projectRoot $indexPath))
-  $index = $index -replace '<title>.*?</title>', '<title>黃絲帶管理後台 · 月出席報表</title>'
+  $index = $index -replace '<title>.*?</title>', '<title>黃絲帶管理後台</title>'
   $index = $index -replace '<meta[^>]+(?:property="og:|name="twitter:)[^>]+>', ''
   $index = $index -replace 'content="YellowRibbonStudyGrowingSystem"', 'content="黃絲帶管理後台"'
-  $index = $index -replace 'content="Built with FlutterFlow\."', 'content="瀏覽每月出席報表，下載橫式 PDF。"'
+  $index = $index -replace 'content="Built with FlutterFlow\."', 'content="學生概況、出席統計與月出席報表 PDF 下載。"'
   $index = $index -replace '<html>', '<html lang="zh-Hant">'
   [IO.File]::WriteAllText((Join-Path $projectRoot $indexPath), $index, [Text.UTF8Encoding]::new($false))
   # Firebase can cache an unversioned main.dart.js for an hour. Give every
@@ -31,6 +31,6 @@ try {
   if (!$bootstrap.Contains('"mainJsPath":"' + $versionedEntry + '"')) { throw 'Versioned admin entry was not configured.' }
   [IO.File]::WriteAllText((Join-Path $projectRoot $bootstrapPath), $bootstrap, [Text.UTF8Encoding]::new($false))
   # The standalone admin is an online report viewer, not an offline student cache.
-  [IO.File]::WriteAllText((Join-Path $projectRoot (Join-Path $OutputDirectory 'manifest.json')), '{"name":"黃絲帶管理後台","short_name":"黃絲帶後台","start_url":"/","display":"browser","description":"月出席報表與 PDF 下載"}', [Text.UTF8Encoding]::new($false))
+  [IO.File]::WriteAllText((Join-Path $projectRoot (Join-Path $OutputDirectory 'manifest.json')), '{"name":"黃絲帶管理後台","short_name":"黃絲帶後台","start_url":"/","display":"browser","description":"學生概況與月出席報表"}', [Text.UTF8Encoding]::new($false))
   Write-Output "Admin site is ready in $OutputDirectory (no production records bundled)."
 } finally { Pop-Location }
