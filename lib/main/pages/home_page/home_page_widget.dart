@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../domain/utils/request_timeout.dart';
@@ -17,8 +18,11 @@ import 'package:yellow_ribbon_study_growing_system/domain/enum/home_button.dart'
 import 'package:yellow_ribbon_study_growing_system/flutter_flow/flutter_flow_theme.dart';
 
 class HomePageWidget extends StatefulWidget {
-  const HomePageWidget({super.key, this.onSignOut});
+  const HomePageWidget({super.key, this.onSignOut, this.managerAccess});
   final Future<void> Function()? onSignOut;
+
+  /// 是否為管理者；是的話右上選單最後出現「系統設定」（FB-A10 #51）。
+  final Stream<bool>? managerAccess;
 
   @override
   State<HomePageWidget> createState() => _HomePageWidgetState();
@@ -26,6 +30,8 @@ class HomePageWidget extends StatefulWidget {
 
 class _HomePageWidgetState extends State<HomePageWidget> {
   bool _signingOut = false;
+  bool _isManager = false;
+  StreamSubscription<bool>? _managerSubscription;
 
   Future<void> _signOut() async {
     if (_signingOut) return;
@@ -66,6 +72,12 @@ class _HomePageWidgetState extends State<HomePageWidget> {
     super.initState();
     _restoreTheme();
     _store?.addListener(_catalogChanged);
+    // 權限狀態不是業務資料；只決定選單是否顯示「系統設定」。
+    _managerSubscription = widget.managerAccess?.listen((value) {
+      if (mounted && value != _isManager) setState(() => _isManager = value);
+    }, onError: (_) {
+      if (mounted) setState(() => _isManager = false);
+    });
   }
 
   void _catalogChanged() {
@@ -77,6 +89,7 @@ class _HomePageWidgetState extends State<HomePageWidget> {
   @override
   void dispose() {
     _store?.removeListener(_catalogChanged);
+    _managerSubscription?.cancel();
     super.dispose();
   }
 
@@ -134,9 +147,11 @@ class _HomePageWidgetState extends State<HomePageWidget> {
         color: surface,
         icon: Icon(Icons.palette_outlined,
             color: tokens?.color('detail') ?? _colors.detail),
-        onSelected: (value) => value == '__designSystem'
-            ? context.push('/designSystem')
-            : _selectTheme(value),
+        onSelected: (value) => switch (value) {
+          '__designSystem' => context.push('/designSystem'),
+          '__systemSettings' => context.push('/systemSettings'),
+          _ => _selectTheme(value),
+        },
         itemBuilder: (context) => [
           for (final colors in _themes)
             PopupMenuItem(
@@ -169,6 +184,15 @@ class _HomePageWidgetState extends State<HomePageWidget> {
                 const SizedBox(width: 12),
                 Text('Design System', style: TextStyle(color: text))
               ])),
+          if (_isManager)
+            PopupMenuItem(
+                key: const Key('home-system-settings'),
+                value: '__systemSettings',
+                child: Row(children: [
+                  Icon(Icons.admin_panel_settings_outlined, color: text),
+                  const SizedBox(width: 12),
+                  Text('系統設定', style: TextStyle(color: text))
+                ])),
         ],
       ),
     );
