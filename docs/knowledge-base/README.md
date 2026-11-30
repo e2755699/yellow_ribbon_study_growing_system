@@ -6,6 +6,7 @@
 保存已確認的規則、架構及操作方式。交付時主動維護，並區分目前實作、實測證據與待完成項目。
 
 - [月出席報表後台](monthly-attendance-admin.md)：WEB-A1 獨立網站入口、即時查詢、橫式 PDF、符號／暫計口徑與待核對界線。
+- [後台學生概況](admin-student-overview.md)：WEB-A2 後台首頁 dashboard 的計算規則、15 分鐘更新例外、明細篩選與待接的年級／學期。
 
 - [教學與 Skill Dashboard](../skill-dashboard.md)：教學／skill 固定 ID、用途、分享方式及 master／PR／草稿狀態。
 
