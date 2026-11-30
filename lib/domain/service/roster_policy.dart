@@ -1,4 +1,6 @@
 import '../model/roster/roster_models.dart';
+import '../model/student/student_grade.dart';
+import '../utils/stroke_order.dart';
 
 class RosterPolicy {
   static DailyRosterCounts counts(
@@ -20,7 +22,8 @@ class RosterPolicy {
   }
 
   static List<RosterMember> members(BusinessDate date, String locationId,
-      List<Enrollment> enrollments, List<StudentSummary> students) {
+      List<Enrollment> enrollments, List<StudentSummary> students,
+      {SchoolYearStart start = SchoolYearStart.fallback}) {
     final profiles = {for (final student in students) student.id: student};
     final result = <String, RosterMember>{};
     for (final enrollment in enrollments) {
@@ -35,8 +38,18 @@ class RosterPolicy {
       // An archived profile remains in its historical effective period.
       result[student.id] = RosterMember(student, enrollment);
     }
+    // FB-A8：年級由低到高、同年級依姓名筆畫。年級依名冊日期的學年度計算。
+    final schoolYear = StudentGrade.schoolYearOf(date.value, start);
+    int? grade(StudentSummary s) =>
+        StudentGrade.current(s.grade, s.gradeSchoolYear, schoolYear);
     return result.values.toList()
-      ..sort((a, b) => a.student.id.compareTo(b.student.id));
+      ..sort((a, b) => StudentOrder.compare(
+          gradeA: grade(a.student),
+          nameA: a.student.name,
+          idA: a.student.id,
+          gradeB: grade(b.student),
+          nameB: b.student.name,
+          idB: b.student.id));
   }
 }
 

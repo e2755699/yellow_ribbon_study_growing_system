@@ -38,7 +38,11 @@ class RosterCommands {
     'excellentCharacters',
     ...ratingFields,
   ];
+
+  /// 年級欄位會同步到 `student_summaries`，學生列表與名冊依此排序（FB-A8）。
+  static const gradeFields = ['grade', 'gradeSchoolYear'];
   static const profileFields = [
+    ...gradeFields,
     'name',
     'gender',
     'phone',
@@ -173,9 +177,18 @@ class RosterCommands {
         require(v is int && v >= 0 && v <= 20);
       } else if (k == 'birthday') {
         require(v is String && DateTime.tryParse(v) != null);
+      } else if (k == 'grade') {
+        require(v == null || (v is int && v >= 1 && v <= 12));
+      } else if (k == 'gradeSchoolYear') {
+        require(v == null || (v is int && v >= 100 && v <= 200));
       } else {
         require(v == null || (v is String && v.length <= 10000));
       }
+    }
+    // 年級與學年度一起填、一起清除，避免只剩一半無法計算。
+    if (gradeFields.any(patch.containsKey)) {
+      require(gradeFields.every(patch.containsKey) &&
+          (patch['grade'] == null) == (patch['gradeSchoolYear'] == null));
     }
     if (patch.containsKey('name')) {
       require(patch['name'] is String &&
@@ -503,8 +516,12 @@ class RosterCommands {
     tx.set('students/$sid',
         {...changes, 'revision': revision, ...stamp(uid, input['operationId'])},
         merge: true);
-    if (changes.containsKey('name')) {
-      tx.set('student_summaries/$sid', {'name': changes['name']}, merge: true);
+    final summary = {
+      for (final k in ['name', ...gradeFields])
+        if (changes.containsKey(k)) k: changes[k]
+    };
+    if (summary.isNotEmpty) {
+      tx.set('student_summaries/$sid', summary, merge: true);
     }
     return {
       'studentId': sid,
@@ -599,6 +616,8 @@ class RosterCommands {
     });
     tx.set('student_summaries/$sid', {
       'name': profile['name'],
+      for (final k in gradeFields)
+        if (profile[k] != null) k: profile[k],
       'locationIds': [loc],
       'enrollmentTimeline': [period],
       'archived': projection['archived']

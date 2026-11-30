@@ -511,6 +511,89 @@ void main() {
       expect(jsonEncode(store.data), before);
     }
   });
+  test('FB-A8 grade fields mirror into the summary on enroll and update',
+      () async {
+    await commands.execute('m', {
+      'action': 'enrollStudent',
+      'operationId': 'enroll_grade',
+      'studentId': 'g1',
+      'locationId': 'A',
+      'startDate': '2026-01-01',
+      'profile': {'name': '合成學生', 'grade': 3, 'gradeSchoolYear': 115}
+    });
+    expect(store.data['students/g1']!['grade'], 3);
+    expect(store.data['student_summaries/g1']!['grade'], 3);
+    expect(store.data['student_summaries/g1']!['gradeSchoolYear'], 115);
+    await commands.execute('t', {
+      'action': 'updateProfile',
+      'operationId': 'grade_up',
+      'studentId': 'g1',
+      'base': {},
+      'patch': {'grade': 4, 'gradeSchoolYear': 115}
+    });
+    expect(store.data['student_summaries/g1']!['grade'], 4);
+    expect(store.data['student_summaries/g1']!['name'], '合成學生');
+    await commands.execute('t', {
+      'action': 'updateProfile',
+      'operationId': 'grade_clear',
+      'studentId': 'g1',
+      'base': {},
+      'patch': {'grade': null, 'gradeSchoolYear': null}
+    });
+    expect(store.data['students/g1']!['grade'], isNull);
+    expect(store.data['student_summaries/g1']!.containsKey('grade'), isTrue);
+    expect(store.data['student_summaries/g1']!['grade'], isNull);
+  });
+  test('FB-A8 enrollment without a grade writes no grade fields', () async {
+    await commands.execute('m', {
+      'action': 'enrollStudent',
+      'operationId': 'enroll_plain',
+      'studentId': 'g2',
+      'locationId': 'A',
+      'startDate': '2026-01-01',
+      'profile': {'name': '合成學生'}
+    });
+    expect(store.data['students/g2']!.containsKey('grade'), isFalse);
+    expect(store.data['student_summaries/g2']!.containsKey('grade'), isFalse);
+  });
+  test('FB-A8 invalid or half grade patches reject before writes', () async {
+    store.data['students/g3'] = {
+      'name': '合成學生',
+      'locationId': 'A',
+      'revision': 1,
+      'enrollmentTimeline': [
+        {
+          'id': 'e3',
+          'studentId': 'g3',
+          'locationId': 'A',
+          'startDate': '2020-01-01',
+          'endDateExclusive': '9999-12-31'
+        }
+      ],
+    };
+    final before = jsonEncode(store.data);
+    for (final patch in [
+      {'grade': 0, 'gradeSchoolYear': 115},
+      {'grade': 13, 'gradeSchoolYear': 115},
+      {'grade': '3', 'gradeSchoolYear': 115},
+      {'grade': 3, 'gradeSchoolYear': 99},
+      {'grade': 3},
+      {'gradeSchoolYear': 115},
+      {'grade': 3, 'gradeSchoolYear': null},
+    ]) {
+      await expectLater(
+          commands.execute('t', {
+            'action': 'updateProfile',
+            'operationId': 'bad_${jsonEncode(patch).hashCode}',
+            'studentId': 'g3',
+            'base': {},
+            'patch': patch
+          }),
+          throwsA(isA<RosterCommandFailure>()),
+          reason: jsonEncode(patch));
+      expect(jsonEncode(store.data), before);
+    }
+  });
   test('profile patches retain unrelated fields and summary follows name',
       () async {
     store.data['students/s0'] = {

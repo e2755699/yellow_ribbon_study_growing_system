@@ -14,6 +14,10 @@ class MemoryStudentsRepo implements StudentsRepo {
   StudentDetail? updatedStudent;
   bool failUpdate = false;
 
+  int schoolYear = 115;
+  @override
+  int currentSchoolYear([String? day]) => schoolYear;
+
   @override
   Future<StudentDetail?> getById(String id) async => students[id];
   @override
