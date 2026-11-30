@@ -8,6 +8,7 @@ import 'package:widgetbook_gallery/usecases/student_components.dart';
 import 'package:widgetbook_gallery/usecases/roster_components.dart';
 import 'package:widgetbook_gallery/usecases/roster_live_preview.dart';
 import 'package:widgetbook_gallery/usecases/monthly_reports.dart';
+import 'package:widgetbook_gallery/usecases/student_overview.dart' as overview;
 
 void main() {
   testWidgets('changing enrollment mode clears unrelated field validation',
@@ -99,6 +100,38 @@ void main() {
     'Monthly table long name': monthlyLong,
     'Admin sign in': adminSignIn,
     'Standalone admin chrome': adminChrome,
+    'Overview month': overview.overviewMonth,
+    'Overview week': overview.overviewWeek,
+    'Overview single site': overview.overviewSite,
+    'Overview loading': overview.overviewLoading,
+    'Overview empty': overview.overviewEmpty,
+    'Overview error': overview.overviewError,
+    'Attendance report sick leave': overview.reportAttendance,
+    'Leave report': overview.reportLeave,
+    'Attention report': overview.reportAttention,
+    'Absence alert report year': overview.reportAlerts,
+    'Report filtered empty': overview.reportFilteredEmpty,
+    'Metric better': overview.metricBetter,
+    'Metric worse': overview.metricWorse,
+    'Metric no comparison': overview.metricNone,
+    'Daily trend month': overview.trendMonth,
+    'Monthly trend year': overview.trendYear,
+    'Trend without records': overview.trendEmpty,
+    'Attendance legend': overview.legend,
+    'Leave share': overview.donut,
+    'Leave share single category': overview.donutSingle,
+    'Sparkline with gap': overview.sparkline,
+    'Period week or month': overview.periodHome,
+    'Period day to year': overview.periodReport,
+    'Admin navigation demo': overview.navDemo,
+    'Admin navigation monthly report': overview.navMonthly,
+    'Notice loading': overview.noticeLoading,
+    'Notice error retry': overview.noticeError,
+    'Report table': overview.table,
+    'Cell text with subtitle': overview.cell,
+    'Status chips': overview.chips,
+    'Site filter all sites': overview.siteField,
+    'Update status': overview.updateStatus,
   };
   for (final entry in cases.entries) {
     testWidgets('${entry.key} renders offline in narrow Light and Dark',
