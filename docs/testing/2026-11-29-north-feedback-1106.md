@@ -5,13 +5,13 @@
 
 ## 🚀 接續備忘（下次打開先看這）
 
-- **上次停在**：2026-11-30。FB-A0～A5 已合併（PR #45–#50），TestFlight 1.0.1 (20) 已上傳。FB-A8 決定改用手動年級欄位，issue #39 已更新，分支 `feat/student-grade-sort`，等使用者同意實作計畫。
-- **下次先做**：FB-A8（要改 rules）→ FB-A6、A7（要改 rules）。FB-A9 等客戶確認。
+- **上次停在**：2026-11-30。FB-A8（#52）、FB-A10（#54）已合併，TestFlight 1.0.1 (21) 已上傳並通過檢查。Firestore rules 已在 17:57 部署到正式專案（ruleset `d4d33d68`），讀回的內容與 master 一致。
+- **下次先做**：FB-A6、A7（要改 rules）。FB-A9 等客戶確認。
 - **在等**：
-  - 使用者在 iPad 驗收 FB-A0～A5（TestFlight 1.0.1 (20)）。
+  - 使用者在 iPad 驗收 FB-A0～A5、A8、A10（TestFlight 1.0.1 (21)）。既有學生的年級要老師補填。
   - 使用者詢問北區：FB-A5、A6 的 ⏸、手動排序要怎麼排，以及 FB-Q1～Q3。
-  - 使用者同意部署 Firestore rules：FB-A6、A7、A8 上線前需要，每次都要另外同意。
-- **環境限制**：這台 Mac 沒有 Node、Java、Firebase CLI，rules emulator 測試無法在本機跑。
+  - 使用者同意部署 Firestore rules：FB-A6、A7 上線前需要，每次都要另外同意。
+- **環境**：rules emulator 測試在 GitHub Actions 跑（`rules-tests.yml`），本機沒有 Java 21。2026-11-30 經使用者同意，在 Mac 家目錄裝了 Node 22.17.0（`~/.local/opt/node-v22.17.0-darwin-arm64`）與 firebase-tools 15.37.0（`~/.local/opt/firebase-tools`），並用使用者的帳號登入，可以部署 rules。
 
 | 用途 | 路徑 |
 | --- | --- |
@@ -66,8 +66,8 @@
 | 三.1 上課表現 | FB-A5 | #36 | 已上 TestFlight，待驗收；⏸ 四科範圍 |
 | 三.2 是否完成作業 | FB-A6 | #37 | ✅ Ready，要改 rules |
 | 三.3 學習態度 | FB-A7 | #38 | ✅ Ready，要改 rules |
-| 一.1 年級、筆畫排序 | FB-A8 | #39 | 已合併（#52），rules 待部署；每年開學日自動升級 |
-| 開學日設定（使用者 11/30 追加） | FB-A10 | #51 | 已合併，rules 待部署 |
+| 一.1 年級、筆畫排序 | FB-A8 | #39 | 已上 TestFlight (21)、rules 已部署，待驗收；每年開學日自動升級 |
+| 開學日設定（使用者 11/30 追加） | FB-A10 | #51 | 已上 TestFlight (21)、rules 已部署，待驗收 |
 | 一.2 手動排序 | FB-A9 | #40 | ⏸ 等客戶確認怎麼排；依賴 FB-A8，要改 rules |
 | 一.3 入班日期 | FB-Q1 | #41 | ⏸ 待問北區 |
 | 二.2 後台表格 | FB-Q2 | #42 | ⏸ 待問北區 |
@@ -112,3 +112,4 @@
 | 2026-11-29 | FB-A1、A3、A4、A5 各開 PR；#45–#50 合併，TestFlight 1.0.1 (20) 上傳。FB-A9 改為等客戶確認；部署 rules 須每次明確同意 |
 | 2026-11-30 | FB-A8 年級來源改為手動欄位、筆畫改 Big5；影響：對照表 FB-A8／A9、決定段、接續備忘、issue #39 |
 | 2026-11-30 | 使用者決定開學日由管理者設定、老師看不到（FB-A10 #51）；年級放在學校右邊同一排。使用者改為直接合併、不等 PR review。FB-A8（#52）與 FB-A10 合併後打 TestFlight；rules 尚未部署 |
+| 2026-11-30 | TestFlight 1.0.1 (21) 上傳並通過檢查。使用者同意後部署 rules 到 `yellow-ribbon-growing-prod`：`97b05140` → `d4d33d68`，讀回與 master 一致；影響：接續備忘、對照表 FB-A8／A10、知識庫「年級與排序」 |
