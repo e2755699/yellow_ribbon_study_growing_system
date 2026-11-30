@@ -240,13 +240,26 @@
         "Attendance status chips"
       ]
     }
+    ,{
+      "name": "SchoolYearStartCard",
+      "source": "lib/main/components/settings/school_year_start_card.dart",
+      "cases": [
+        "Saved default date",
+        "Unsaved change",
+        "Saving",
+        "Save failed",
+        "Disabled (no permission)"
+      ],
+      "usage": "FB-A10 #51 manager-only grade promotion date on the 系統設定 page. Built from SystemSectionCard, theme buttons and status tokens; the date picker uses a non-leap year so February stops at 28. Access, live subscription and saving stay in SystemSettingsCubit; Widgetbook injects callbacks without Firebase."
+    }
   ],
   "migratedPages": [
     "lib/main/pages/student_info_page/student_info_page_widget.dart",
     "lib/main/pages/student_detail_page/student_detail_page_widget.dart",
     "lib/main/pages/daily_roster_page.dart",
     "lib/main/pages/student_history_page.dart",
-    "lib/main/pages/growing_report_page/growing_report_page_widget.dart"
+    "lib/main/pages/growing_report_page/growing_report_page_widget.dart",
+    "lib/main/pages/system_settings_page.dart"
   ],
   "legacyAreas": [
     "login custom layout and form metrics",

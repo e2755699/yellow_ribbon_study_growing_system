@@ -1,5 +1,7 @@
 import 'dart:async';
 import '../../domain/bloc/daily_roster_cubit/daily_roster_cubit.dart';
+import '../../domain/bloc/system_settings_cubit/system_settings_cubit.dart';
+import '../../main/pages/system_settings_page.dart';
 import '../../domain/service/daily_roster_service.dart';
 import '../../domain/repo/draft_store.dart';
 import '../../domain/repo/roster_repository.dart';
@@ -112,7 +114,13 @@ GoRouter createRouter(AppStateNotifier appStateNotifier,
       FFRoute(
         name: YbRoute.home.name,
         path: YbRoute.home.routeName,
-        builder: (context, _) => HomePageWidget(onSignOut: signOut),
+        builder: (context, _) => HomePageWidget(
+            onSignOut: signOut,
+            managerAccess: GetIt.I.isRegistered<RosterRepository>()
+                ? GetIt.I<RosterRepository>()
+                    .watchAccess()
+                    .map((access) => access?.isManager == true)
+                : null),
       ),
       FFRoute(
         name: YbRoute.studentInfo.name,
@@ -128,6 +136,14 @@ GoRouter createRouter(AppStateNotifier appStateNotifier,
             ..load(),
           child: const StudentInfoPageWidget(),
         ),
+      ),
+      FFRoute(
+        name: YbRoute.systemSettings.name,
+        path: YbRoute.systemSettings.routeName,
+        builder: (context, _) => BlocProvider(
+            create: (_) =>
+                SystemSettingsCubit(GetIt.I<RosterRepository>())..start(),
+            child: const SystemSettingsPage()),
       ),
       FFRoute(
         name: YbRoute.dailyAttendance.name,
@@ -251,7 +267,8 @@ enum YbRoute {
   studentPerformance("/studentPerformance"),
   studentPerformanceDetail("/studentPerformanceDetail"),
   studentHistoryPerformance("/studentHistoryPerformance"),
-  growingReport("/growingReport");
+  growingReport("/growingReport"),
+  systemSettings("/systemSettings");
 
   final String routeName;
 
