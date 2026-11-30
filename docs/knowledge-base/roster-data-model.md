@@ -56,5 +56,6 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 - **排序**：學生列表（`StudentsRepo.watch`）與每日名冊（`RosterPolicy.members`）都用 `StudentOrder.compare`：年級由低到高，沒填或超過高三排最後；同年級依姓名筆畫；再相同依學生 ID。
 - **筆畫**：用 Big5 字序表 `lib/domain/utils/stroke_order_table.g.dart`，由 `tool/generate_stroke_order_table.py` 產生。Big5 常用字依筆畫、同筆畫依部首排列；次常用字排在常用字之後，不在 Big5 的字再排在後面。
 - **相容**：沒填年級時，新增學生不送年級欄位，所以舊 rules 下仍能新增學生；舊版 App 只改姓名不會動到年級。新版 App 要先部署 rules，才能存年級與開學日。
-- **未驗**：rules 由 GitHub Actions 的 emulator 測試；正式部署與 iPad 實機尚未驗收。
+- **正式部署（2026-11-30 17:57，使用者同意後）**：`firebase deploy --only firestore:rules --config firebase/roster.deploy.json --project yellow-ribbon-growing-prod`。部署前線上是 ruleset `97b05140`，內容與 `a6c5a36` 的 `roster.rules` 相同（只差 Windows 換行）。部署後是 ruleset `d4d33d68`，讀回的內容與 master `655abe6` 的 `roster.rules` 逐字相同；indexes 未變動。編譯時有 3 個警告，部署前就已存在。要回復時，用 `git show a6c5a36:firebase/roster.rules` 的內容重新部署。
+- **未驗**：rules 由 GitHub Actions 的 emulator 測試，部署後只核對了讀回的內容；iPad 實機存年級與開學日尚未驗收。
 
