@@ -2,6 +2,8 @@
 
 最後核對：2026-12-01。需求原話、決定與驗收對照見 [working doc](../testing/2026-12-01-admin-ai-report-query.md)。本篇記錄已確認的規則、目前實作與操作方式。
 
+2026-12-01 經使用者同意，自 master `55b2df2`（含 PR #62）部署到 Hosting `yellow-ribbon-growing-admin`；線上示範模式以真實 Gemini 問「這週有誰連續缺課」核對正常。
+
 ## 使用者確認的方向（2026-12-01）
 
 - 使用者看過 Flutter GenUI 文件，想讓後台使用者「直接透過 AI 抓想要的報表」。評估後分兩步：**第一步「一句話開報表」**（本篇），第二步再用 GenUI 讓 AI 組畫面。使用者回覆「先做 demo」，並表示 GenUI 是 alpha 也沒關係。
