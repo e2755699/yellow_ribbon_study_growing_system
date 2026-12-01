@@ -68,6 +68,10 @@ jobs:
           set -euo pipefail
           flutter --version
           flutter pub get
+          # The root analysis also reads widgetbook_gallery (admin_web is excluded
+          # and analyzed in its own step), so resolve its packages first, as the
+          # TestFlight workflow does.
+          (cd widgetbook_gallery && flutter pub get)
           # Errors fail the job. The 3 existing warnings and infos are reported
           # but do not block (see docs/knowledge-base/admin-ci.md).
           flutter analyze --no-fatal-infos --no-fatal-warnings
