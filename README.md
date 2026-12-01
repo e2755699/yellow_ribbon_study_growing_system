@@ -150,7 +150,7 @@ flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8000
 
 ### Firebase 設定
 
-- 應用初始化位於 [firebase_config.dart](lib/backend/firebase/firebase_config.dart)。Web 目前指向 `test-o9g27r`；行動端使用平台預設 Firebase 設定。
+- 應用初始化位於 [firebase_config.dart](lib/backend/firebase/firebase_config.dart)。預設連正式專案 `yellow-ribbon-growing-prod`，行動端使用平台預設 Firebase 設定。舊開發專案 `test-o9g27r` 已於 2026-12-01 關閉。
 - 根目錄 [firebase.json](firebase.json) 僅引用根目錄的 Storage rules；[firebase/firebase.json](firebase/firebase.json) 另含 Firestore、Functions、Storage 與 Hosting 設定。修改或部署時須確認使用的是哪一份。
 - 目前應用初始化未設定連線至本機 emulator。每日出席的載入流程在文件不存在時會建立預設紀錄，使用者資料的讀取流程也可能建立文件；執行整合驗證前應確認 Firebase 目標專案。
 

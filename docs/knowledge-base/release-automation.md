@@ -2,6 +2,13 @@
 
 核對日期：2026-10-03。固定任務：CI-A5／CI-A6／CI-A7；文件整理：CI-A8。這是黃絲帶已部署流程的紀錄，其他公司的帳號、權限與費用需重新核對。
 
+> **2026-12-01 更新：GCP 舊路徑已停用，只剩 GitHub 路徑。**
+> - 經使用者同意，刪除 GitHub secret `YR_CI_URL`／`YR_CI_TOKEN`，並移除 `testflight-complete.yml` 與 `tool/release/github-complete.cjs`。
+> - 舊 notifier 所在的 `test-o9g27r` 專案已關閉。
+> - 下表 Cloud Functions／Cloud Tasks／Cloud Storage／Codemagic 通知各列只是歷史紀錄。`infra/release-notifier/` 程式與測試仍保留在 repo，但沒有部署。
+> - 現在發版是 `testflight.yml` 建置上傳，再由 `testflight-verify.yml` 查 Apple，並在 `testflight-notify` issue 留言。
+> - 未驗：移除後還沒有跑過一次實際發版。
+
 ## 已確認規則
 
 - 觸發一次後由程式完成；不依賴 AI 在線、人工刷新或再次登入 Apple。
@@ -64,7 +71,7 @@ flowchart TD
 - 尚未完成一次完整的實跑比對：
   - 2026-10-04 從 `chore/spark-prod-cutover` 發的 build，分支當時還沒有保存 artifact 的步驟，新驗證本來應該留言「驗證流程未完成」，但通知步驟有 bug（沒先建立 `release-result` 資料夾），所以直接報錯、沒有留言（verify run 37143560090）。這是交接期的狀況，不代表發布失敗；bug 已在 PR #22 修正。
   - 該分支已合併 master，下一次發布起才算真正並行。
-- 確認新路徑穩定後，刪除 GitHub 的 `YR_CI_URL`／`YR_CI_TOKEN` secret，即可停用舊路徑；接著再停用 Cloud Run、Cloud Tasks、Secret Manager 與 CI bucket。
+- 2026-12-01 已刪除 GitHub 的 `YR_CI_URL`／`YR_CI_TOKEN` secret，並移除完成回報 workflow。Cloud Run、Cloud Tasks、Secret Manager 與 CI bucket 隨 `test-o9g27r` 專案一起關閉。
 
 **等待成本的差別**
 - 舊路徑：等待不佔任何 runner。

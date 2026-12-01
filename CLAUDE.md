@@ -126,7 +126,7 @@ context.push('${YbRoute.studentDetail.routeName}/${Operate.create.name}/null');
 - `AppStateNotifier` 監聽 Firebase Auth；受保護路由未登入時一律導回 `/`。測試注入登入狀態串流，不要為測試解除正式路由保護。
 - Storage 使用 `avatars/` 與 `profiles/`；模型儲存檔名，再由服務取得下載 URL。維持 Web 與行動端上傳分支的相容性。
 - 部分 Repository 會攔截例外並回傳 `null`／空集合，或只印出錯誤；不要把 Future 完成一概當成成功，也不要假設外層 Cubit 一定會收到例外。
-- `lib/backend/firebase/firebase_config.dart` 的 Web 設定指向 `test-o9g27r`；專案名稱含 test 不代表使用本機 emulator。舊讀取即建立資料的 Repo 已刪除；現行開啟每日頁僅讀取，沒有紀錄顯示未點名，不自動寫缺席。
+- `lib/backend/firebase/firebase_config.dart` 預設使用正式專案 `yellow-ribbon-growing-prod`（iOS／Android 的平台設定也是）。`YR_FIREBASE_ENV=dev` 指向的舊專案 `test-o9g27r` 已在 2026-12-01 關閉，見 `docs/knowledge-base/backend-migrations.md`。舊讀取即建立資料的 Repo 已刪除；現行開啟每日頁僅讀取，沒有紀錄顯示未點名，不自動寫缺席。
 - 根目錄 `firebase.json` 僅指定根目錄 `storage.rules`；`firebase/firebase.json` 另有 Firestore、Functions、Storage、Hosting 設定，引用的是該目錄內的 rules。修改或部署前先確認使用哪份設定。
 - `firebase/functions/index.js` 目前僅初始化 Firebase Admin；不要從 package dependencies 推斷已有付款或通知功能。
 
