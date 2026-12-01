@@ -6,8 +6,14 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
-  & "$FlutterSdk/bin/flutter.bat" build web --release --target lib/admin_main.dart --output $OutputDirectory --no-tree-shake-icons --no-wasm-dry-run
-  if ($LASTEXITCODE -ne 0) { throw 'Admin Web build failed.' }
+  # 後台是獨立 Flutter 專案 admin_web（WEB-A4）：A2UI 等只給後台用的套件不進 iPad App。
+  Push-Location (Join-Path $projectRoot 'admin_web')
+  try {
+    & "$FlutterSdk/bin/flutter.bat" pub get
+    if ($LASTEXITCODE -ne 0) { throw 'Admin Web pub get failed.' }
+    & "$FlutterSdk/bin/flutter.bat" build web --release --target lib/main.dart --output (Join-Path $projectRoot $OutputDirectory) --no-tree-shake-icons --no-wasm-dry-run
+    if ($LASTEXITCODE -ne 0) { throw 'Admin Web build failed.' }
+  } finally { Pop-Location }
   $indexPath = Join-Path $OutputDirectory 'index.html'
   $index = [IO.File]::ReadAllText((Join-Path $projectRoot $indexPath))
   $index = $index -replace '<title>.*?</title>', '<title>黃絲帶管理後台</title>'

@@ -313,6 +313,31 @@
       ]
     },
     {
+      "name": "AiReportPageLayout",
+      "source": "lib/main/components/overview/ai_report_blocks.dart",
+      "cases": [
+        "AI report layout"
+      ]
+    },
+    {
+      "name": "AiReportBlockView",
+      "source": "lib/main/components/overview/ai_report_blocks.dart",
+      "cases": [
+        "AI block trend",
+        "AI block site comparison",
+        "AI block note"
+      ]
+    },
+    {
+      "name": "AiReportView",
+      "source": "lib/main/components/overview/ai_report_view.dart",
+      "cases": [
+        "AI report busy",
+        "AI report failed",
+        "AI report with history"
+      ]
+    },
+    {
       "name": "OverviewAiQueryBanner",
       "source": "lib/main/components/overview/overview_ask_bar.dart",
       "cases": [

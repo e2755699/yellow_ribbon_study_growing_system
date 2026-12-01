@@ -2,6 +2,8 @@
 
 最後核對：2026-12-01。需求原話、決定與驗收對照見 [working doc](../testing/2026-12-01-admin-ai-report-query.md)。本篇記錄已確認的規則、目前實作與操作方式。
 
+> **WEB-A4 起的變更**：首頁問句不再直接開明細頁，改開 [AI 報表](admin-genui-report.md)（AI 用 A2UI 組出一頁報表）。本篇的送出內容、隱私、模型、開通紀錄與 `ReportQueryParser` 核對規則仍適用；`GeminiReportQueryInterpreter`／`ReportAskCubit` 已移除，改用通用的 `GeminiClient`（`lib/admin/gemini_client.dart`）。
+
 2026-12-01 經使用者同意，自 master `55b2df2`（含 PR #62）部署到 Hosting `yellow-ribbon-growing-admin`；線上示範模式以真實 Gemini 問「這週有誰連續缺課」核對正常。
 
 ## 使用者確認的方向（2026-12-01）

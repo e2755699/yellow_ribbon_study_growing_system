@@ -1,0 +1,33 @@
+name: admin_web
+description: 黃絲帶管理後台（Firebase Hosting 獨立網站）。A2UI（GenUI 後繼）等只給後台用的套件放這裡，iPad App 的 pubspec 不受影響。
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  a2ui_agent: ^0.5.0
+  a2ui_core: ^0.9.0
+  a2ui_flutter: ^0.5.0
+  flutter_localizations:
+    sdk: flutter
+  yellow_ribbon_study_growing_system:
+    path: ../
+  cloud_firestore: ^5.4.4
+  firebase_auth: ^5.3.1
+  firebase_core: ^3.6.0
+  flutter_bloc: ^8.1.6
+  get_it: ^8.0.3
+  http: ^1.6.0
+  json_schema_builder: ^0.1.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

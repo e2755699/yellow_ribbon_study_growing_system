@@ -101,7 +101,7 @@ class ReportAnswerUnsupported extends ReportAnswer {
   final String reason;
 }
 
-/// AI 服務無法使用（未開通、網路、逾時、回覆格式錯誤）。
+/// AI 服務無法使用（未開通、網路、逾時、回覆格式錯誤）。WEB-A4 的報表頁沿用。
 class ReportQueryUnavailable implements Exception {
   const ReportQueryUnavailable(this.detail);
   final String detail;
@@ -148,7 +148,16 @@ class ReportQueryParser {
         .firstOrNull;
     final school = json['school'];
     final grade = json['grade'];
-    final category = json['category'];
+    final rawCategory = json['category'];
+    // AI 有時回分類的顯示名稱（例如「病假」）而不是鍵值，兩種都接受。
+    final category = rawCategory is String
+        ? (kind.categories.containsKey(rawCategory)
+            ? rawCategory
+            : kind.categories.entries
+                .where((e) => e.value == rawCategory)
+                .map((e) => e.key)
+                .firstOrNull)
+        : null;
     return ReportAnswerReady(ReportQuery(
         question: question,
         kind: kind,
@@ -158,9 +167,7 @@ class ReportQueryParser {
             ? school
             : null,
         grade: grade is String && context.grades.contains(grade) ? grade : null,
-        category: category is String && kind.categories.containsKey(category)
-            ? category
-            : null));
+        category: category));
   }
 
   /// 送出前在本機把學生姓名換成「某位學生」；長的名字先換，避免只換到一半。
@@ -176,10 +183,4 @@ class ReportQueryParser {
     }
     return masked;
   }
-}
-
-/// AI 翻譯服務的介面；正式為 Firebase AI Logic（Gemini），測試與 Widgetbook 用假的。
-abstract class ReportQueryInterpreter {
-  /// 失敗時丟出 [ReportQueryUnavailable]。
-  Future<ReportAnswer> interpret(String question, ReportQueryContext context);
 }

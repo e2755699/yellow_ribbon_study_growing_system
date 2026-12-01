@@ -189,7 +189,7 @@ class _DashboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gap = SystemTheme.of(context).metric('spaceMedium');
-    final tiles = _metricTiles(overview, state);
+    final tiles = overviewMetricTiles(overview, today: state.today);
     final attendance = _AttendanceCard(
         state: state,
         overview: overview,
@@ -247,96 +247,96 @@ class _DashboardBody extends StatelessWidget {
       ]);
     });
   }
+}
 
-  static List<Widget> _metricTiles(
-      StudentOverview o, StudentOverviewState state) {
-    final previous = o.previous;
-    final compareLabel = '較${o.period.granularity.previousLabel}同期';
-    String? countDelta(int now, int? before) {
-      if (before == null) return null;
-      final diff = now - before;
-      return diff == 0
-          ? '$compareLabel 持平'
-          : '$compareLabel ${diff > 0 ? '+' : ''}$diff';
-    }
-
-    bool? up(num now, num? before) =>
-        before == null || now == before ? null : now > before;
-    OverviewDeltaTone tone(num now, num? before,
-        {required bool higherIsBetter}) {
-      if (before == null || now == before) return OverviewDeltaTone.neutral;
-      return (now > before) == higherIsBetter
-          ? OverviewDeltaTone.better
-          : OverviewDeltaTone.worse;
-    }
-
-    // 只連有點名紀錄的日子（週末、未來不畫），趨勢線才不會被切成好幾段。
-    List<double?> series(double? Function(AttendanceTally t) pick) => [
-          for (final p in o.trend)
-            if (!p.bucket.start.isAfter(state.today) && p.tally.total > 0)
-              pick(p.tally)
-        ];
-
-    final rate = o.total.rate, prevRate = previous?.rate;
-    final ratePoints = rate == null || prevRate == null
-        ? null
-        : ((rate - prevRate) * 100).round();
-    return [
-      OverviewMetricTile(
-          key: const ValueKey('metric-rate'),
-          label: '出席率',
-          icon: Icons.how_to_reg_outlined,
-          toneKey: 'success',
-          value: formatRate(rate),
-          caption: '實到 ${o.total.present}／${o.total.total} 筆',
-          delta: ratePoints == null
-              ? null
-              : ratePoints == 0
-                  ? '$compareLabel 持平'
-                  : '$compareLabel ${ratePoints > 0 ? '+' : ''}$ratePoints 百分點',
-          deltaUp:
-              ratePoints == null || ratePoints == 0 ? null : ratePoints > 0,
-          deltaTone: ratePoints == null
-              ? OverviewDeltaTone.neutral
-              : tone(ratePoints, 0, higherIsBetter: true),
-          series: series((t) => t.rate)),
-      OverviewMetricTile(
-          key: const ValueKey('metric-present'),
-          label: '實到人次',
-          icon: Icons.groups_outlined,
-          toneKey: 'success',
-          value: '${o.total.present}',
-          caption: '含遲到 ${o.total.late}・早退 ${o.total.earlyLeave}',
-          delta: countDelta(o.total.present, previous?.present),
-          deltaUp: up(o.total.present, previous?.present),
-          deltaTone:
-              tone(o.total.present, previous?.present, higherIsBetter: true),
-          series: series((t) => t.present.toDouble())),
-      OverviewMetricTile(
-          key: const ValueKey('metric-leave'),
-          label: '請假人次',
-          icon: Icons.event_busy_outlined,
-          toneKey: 'info',
-          value: '${o.total.leaveTotal}',
-          caption:
-              '事假 ${o.total.leaveOf(LeaveCategory.personal)}・病假 ${o.total.leaveOf(LeaveCategory.sick)}',
-          delta: countDelta(o.total.leaveTotal, previous?.leaveTotal),
-          deltaUp: up(o.total.leaveTotal, previous?.leaveTotal),
-          series: series((t) => t.leaveTotal.toDouble())),
-      OverviewMetricTile(
-          key: const ValueKey('metric-absent'),
-          label: '無故缺勤',
-          icon: Icons.person_off_outlined,
-          toneKey: 'error',
-          value: '${o.total.absent}',
-          caption: '警報 ${o.alerts.length} 位',
-          delta: countDelta(o.total.absent, previous?.absent),
-          deltaUp: up(o.total.absent, previous?.absent),
-          deltaTone:
-              tone(o.total.absent, previous?.absent, higherIsBetter: false),
-          series: series((t) => t.absent.toDouble())),
-    ];
+/// 摘要數字卡：出席率、實到人次、請假人次、無故缺勤，含與上一期同期比較。
+///
+/// 首頁與 AI 報表（WEB-A4）共用；[today] 之後的日子不畫進小趨勢線。
+List<OverviewMetricTile> overviewMetricTiles(StudentOverview o,
+    {required DateTime today}) {
+  final previous = o.previous;
+  final compareLabel = '較${o.period.granularity.previousLabel}同期';
+  String? countDelta(int now, int? before) {
+    if (before == null) return null;
+    final diff = now - before;
+    return diff == 0
+        ? '$compareLabel 持平'
+        : '$compareLabel ${diff > 0 ? '+' : ''}$diff';
   }
+
+  bool? up(num now, num? before) =>
+      before == null || now == before ? null : now > before;
+  OverviewDeltaTone tone(num now, num? before, {required bool higherIsBetter}) {
+    if (before == null || now == before) return OverviewDeltaTone.neutral;
+    return (now > before) == higherIsBetter
+        ? OverviewDeltaTone.better
+        : OverviewDeltaTone.worse;
+  }
+
+  // 只連有點名紀錄的日子（週末、未來不畫），趨勢線才不會被切成好幾段。
+  List<double?> series(double? Function(AttendanceTally t) pick) => [
+        for (final p in o.trend)
+          if (!p.bucket.start.isAfter(today) && p.tally.total > 0) pick(p.tally)
+      ];
+
+  final rate = o.total.rate, prevRate = previous?.rate;
+  final ratePoints = rate == null || prevRate == null
+      ? null
+      : ((rate - prevRate) * 100).round();
+  return [
+    OverviewMetricTile(
+        key: const ValueKey('metric-rate'),
+        label: '出席率',
+        icon: Icons.how_to_reg_outlined,
+        toneKey: 'success',
+        value: formatRate(rate),
+        caption: '實到 ${o.total.present}／${o.total.total} 筆',
+        delta: ratePoints == null
+            ? null
+            : ratePoints == 0
+                ? '$compareLabel 持平'
+                : '$compareLabel ${ratePoints > 0 ? '+' : ''}$ratePoints 百分點',
+        deltaUp: ratePoints == null || ratePoints == 0 ? null : ratePoints > 0,
+        deltaTone: ratePoints == null
+            ? OverviewDeltaTone.neutral
+            : tone(ratePoints, 0, higherIsBetter: true),
+        series: series((t) => t.rate)),
+    OverviewMetricTile(
+        key: const ValueKey('metric-present'),
+        label: '實到人次',
+        icon: Icons.groups_outlined,
+        toneKey: 'success',
+        value: '${o.total.present}',
+        caption: '含遲到 ${o.total.late}・早退 ${o.total.earlyLeave}',
+        delta: countDelta(o.total.present, previous?.present),
+        deltaUp: up(o.total.present, previous?.present),
+        deltaTone:
+            tone(o.total.present, previous?.present, higherIsBetter: true),
+        series: series((t) => t.present.toDouble())),
+    OverviewMetricTile(
+        key: const ValueKey('metric-leave'),
+        label: '請假人次',
+        icon: Icons.event_busy_outlined,
+        toneKey: 'info',
+        value: '${o.total.leaveTotal}',
+        caption:
+            '事假 ${o.total.leaveOf(LeaveCategory.personal)}・病假 ${o.total.leaveOf(LeaveCategory.sick)}',
+        delta: countDelta(o.total.leaveTotal, previous?.leaveTotal),
+        deltaUp: up(o.total.leaveTotal, previous?.leaveTotal),
+        series: series((t) => t.leaveTotal.toDouble())),
+    OverviewMetricTile(
+        key: const ValueKey('metric-absent'),
+        label: '無故缺勤',
+        icon: Icons.person_off_outlined,
+        toneKey: 'error',
+        value: '${o.total.absent}',
+        caption: '警報 ${o.alerts.length} 位',
+        delta: countDelta(o.total.absent, previous?.absent),
+        deltaUp: up(o.total.absent, previous?.absent),
+        deltaTone:
+            tone(o.total.absent, previous?.absent, higherIsBetter: false),
+        series: series((t) => t.absent.toDouble())),
+  ];
 }
 
 class _ReportButton extends StatelessWidget {
@@ -399,7 +399,7 @@ class _AttendanceCard extends StatelessWidget {
           Text('各據點出席率', style: label),
           SizedBox(height: gap / 2),
           for (final row in overview.siteRows)
-            _SiteRow(
+            OverviewSiteRateRow(
                 row: row,
                 selected: row.site.id == state.siteId,
                 onTap: () =>
@@ -408,18 +408,19 @@ class _AttendanceCard extends StatelessWidget {
   }
 }
 
-class _SiteRow extends StatelessWidget {
-  const _SiteRow(
-      {required this.row, required this.selected, required this.onTap});
+/// 各據點出席率一列（首頁出席卡與 AI 報表共用）。[onTap] 為 null 時不可點。
+class OverviewSiteRateRow extends StatelessWidget {
+  const OverviewSiteRateRow(
+      {super.key, required this.row, this.selected = false, this.onTap});
   final SiteAttendance row;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final ds = SystemTheme.of(context);
     final rate = row.tally.rate;
     return Semantics(
-      button: true,
+      button: onTap != null,
       selected: selected,
       label: '${row.site.name} 出席率 ${formatRate(rate)}',
       child: Material(

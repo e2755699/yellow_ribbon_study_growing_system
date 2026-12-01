@@ -4,7 +4,7 @@ import 'overview_blocks.dart';
 
 /// 首頁「用一句話找報表」輸入列（WEB-A3）。
 ///
-/// 只負責輸入與顯示狀態；問 AI 與開啟報表由 `ReportAskCubit` 與首頁處理。
+/// 只負責輸入與顯示狀態；送出後由頁面開啟 AI 報表（WEB-A4）。
 class OverviewAskBar extends StatefulWidget {
   const OverviewAskBar(
       {super.key,
@@ -14,7 +14,8 @@ class OverviewAskBar extends StatefulWidget {
       this.messageTone = 'info',
       this.onDismissMessage,
       this.examples = defaultExamples,
-      this.initialText});
+      this.initialText,
+      this.title = '用一句話找報表'});
   final ValueChanged<String> onAsk;
 
   /// AI 解讀中：輸入與送出停用、按鈕顯示進度。
@@ -28,9 +29,13 @@ class OverviewAskBar extends StatefulWidget {
 
   /// Widgetbook 與測試預填文字用。
   final String? initialText;
+  final String title;
 
   static const defaultExamples = ['東區上個月請病假的學生', '今年誰最需要關注', '這週有誰連續缺課'];
   static const maxLength = 200;
+
+  /// AI 服務無法使用時的說明（WEB-A3／A4 共用）。
+  static const unavailableMessage = 'AI 暫時無法使用，請稍後重試，或改用首頁卡片的「查看報表」。';
 
   @override
   State<OverviewAskBar> createState() => _OverviewAskBarState();
@@ -115,7 +120,7 @@ class _OverviewAskBarState extends State<OverviewAskBar> {
                       size: 20, color: ds.brandTone(700)))),
           SizedBox(width: gap * .75),
           Expanded(
-              child: Text('用一句話找報表',
+              child: Text(widget.title,
                   style: TextStyle(
                       fontSize: ds.metric('bodySize'),
                       fontWeight: FontWeight.w700,
@@ -205,7 +210,8 @@ class _AskMessage extends StatelessWidget {
   }
 }
 
-/// 明細頁上方的「AI 理解成」說明（WEB-A3）：原問句與 AI 帶入的篩選。
+/// 明細頁上方的「AI 理解成」說明：原問句與 AI 帶入的篩選。從 AI 報表（WEB-A4）
+/// 的「開啟完整報表」進來時沒有問句，標題改為「從 AI 報表開啟」。
 class OverviewAiQueryBanner extends StatelessWidget {
   const OverviewAiQueryBanner(
       {super.key,
@@ -236,7 +242,7 @@ class OverviewAiQueryBanner extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('「$question」',
+            Text(question.isEmpty ? '從 AI 報表開啟' : '「$question」',
                 style: TextStyle(
                     fontSize: ds.metric('bodySize'),
                     fontWeight: FontWeight.w700,
