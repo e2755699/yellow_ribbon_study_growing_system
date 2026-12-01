@@ -1,4 +1,4 @@
-# 後台網站 CI/CD（CI-A11）
+# 後台網站 CI/CD（CI-A13）
 
 最後核對：2026-12-01。使用者要求：「老哥你能不能把這些都建成cici啊拜託你自主一點好嗎」——後台的測試、建置與部署由 CI 自動完成，合併到 master 即視為部署同意，不再逐次詢問。**只限後台 Hosting**；Firestore rules、真實資料、TestFlight 仍各自需要使用者同意。
 
@@ -13,7 +13,7 @@ PR（改到主程式／後台／Widgetbook 等）─► verify：主程式、Wid
 | --- | --- |
 | Workflow | `.github/workflows/admin-web.yml` |
 | 觸發 | `pull_request`、`push` 到 master（只限會影響後台的路徑），以及手動 `workflow_dispatch`（在 master 上手動重跑＝重新部署該 commit） |
-| 檢查 | Flutter 3.47.5；主程式 `flutter analyze`（error 擋下；既有 3 個 warning 與 info 只報告）＋`flutter test`；Widgetbook `analyze`＋`test`；admin_web `analyze`＋`test` |
+| 檢查 | Flutter 3.47.5；主程式 `flutter analyze`（error 擋下；既有 3 個 warning 與 info 只報告）＋`flutter test`；Widgetbook `analyze`＋`test`；admin_web 在自己的目錄 `pub get`＋`analyze`＋`test`。根目錄 `analysis_options.yaml` 排除 `admin_web/**`（CI-A11：TestFlight 只安裝主程式套件，曾因此分析失敗），**不要移除這個排除** |
 | 建置 | `tool/build_admin_site.sh`（在 `admin_web/` 建置，輸出 `build/admin-web`，主程式檔名加內容雜湊） |
 | 部署 | `firebase-tools@15.37.0 deploy --only hosting --config firebase.admin.json --project yellow-ribbon-growing-prod`；只部署 Hosting |
 | 線上核對 | 最多 10 分鐘：線上首頁載入這次建置的 `main.<雜湊>.dart.js`，且該檔回 200 才算成功 |

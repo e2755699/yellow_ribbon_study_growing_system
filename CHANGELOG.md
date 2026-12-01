@@ -2,7 +2,7 @@
 
 ## 2026-12-01
 
-### Added — CI-A11 後台網站 CI/CD
+### Added — CI-A13 後台網站 CI/CD
 
 - 新增 `.github/workflows/admin-web.yml`：PR 跑主程式、Widgetbook、admin_web 的 analyze 與測試；合併到 master 後建置、部署後台 Hosting，從線上核對新版本生效，結果（ready／failed／unknown）留言到 `admin-deploy-notify` issue。依使用者指示，合併即為後台部署同意；rules、資料與 TestFlight 不在內。說明見 `docs/knowledge-base/admin-ci.md`。
 
