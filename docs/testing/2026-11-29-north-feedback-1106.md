@@ -10,7 +10,7 @@
 - **在等**：
   - 使用者在 iPad 驗收 FB-A0～A5、A8、A10、A11、A12。既有學生的年級要老師補填。
   - 使用者詢問北區：FB-A5、A6 的 ⏸、手動排序要怎麼排，以及 FB-Q1～Q3。
-- **環境**：rules emulator 測試在 GitHub Actions 跑（`rules-tests.yml`），本機沒有 Java 21。2026-11-30 經使用者同意，在 Mac 家目錄裝了 Node 22.17.0（`~/.local/opt/node-v22.17.0-darwin-arm64`）與 firebase-tools 15.37.0（`~/.local/opt/firebase-tools`），並用使用者的帳號登入，可以部署 rules。
+- **環境**：rules emulator 測試在 GitHub Actions 跑（`rules-tests.yml`），本機沒有 Java 21。2026-11-30 經使用者同意，在 Mac 家目錄裝了 Node 22.17.0（`~/.local/opt/node-v22.17.0-darwin-arm64`）與 firebase-tools 15.37.0（`~/.local/opt/firebase-tools`），並用使用者的帳號登入，可以部署 rules。2026-12-01 起改為合併即部署（`rules-deploy.yml`），Mac 的 CLI 只當備援。
 
 | 用途 | 路徑 |
 | --- | --- |
