@@ -18,6 +18,7 @@
 - [Cubit 訂閱改造](cubit-stream-subscription.md)：Future → Stream 的 diff 理由、生命週期、測試及跨專案可分享 skill。
 - [主題系統訂閱架構](../best_practices/realtime_subscription_architecture.md)：共用 Store、Auth／Firestore 訂閱、生命週期及 Editor 草稿隔離；保留歷史快照與待辦界線。
 - [TestFlight 全自動發布](release-automation.md)：技術分工、操作入口、成本及驗收界線。
+- [後台網站 CI/CD](admin-ci.md)：CI-A13 PR 檢查、合併 master 自動部署後台 Hosting、線上核對與 issue 通知；部署憑證與輪替。
 - [任務總覽](../task-dashboard.md)：固定任務 ID 與最新狀態；依 origin/master 看板流程更新。
 - [可重用發布 skill](../../.claude/skills/automate-release-ci/SKILL.md)：repository 版本為團隊可攜副本；更新時同步本機已安裝版本，避免漂移。
 

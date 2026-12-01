@@ -41,7 +41,7 @@
 | `admin_web/lib/ai_report/ai_report_page.dart` | 頁面：`A2uiSurface` 包在 `AiReportScope` 之下 |
 
 - 首頁元件、明細表與據點列抽成公開的 `overviewMetricTiles`、`OverviewReportData`、`OverviewSiteRateRow` 供 AI 區塊共用。
-- 建置：`bash tool/build_admin_site.sh`（Mac）或 `tool/build_admin_site.ps1`（Windows），在 `admin_web` 內建置，輸出仍為 `build/admin-web`；`firebase.admin.json` 不變。
+- 建置：`bash tool/build_admin_site.sh`（Mac）或 `tool/build_admin_site.ps1`（Windows），在 `admin_web` 內建置，輸出仍為 `build/admin-web`；`firebase.admin.json` 不變。合併到 master 後由 CI 自動部署（[後台網站 CI/CD](admin-ci.md)）。
 
 ## 實測（2026-12-01，本機 `?demo=1` 合成資料、真實 Gemini `gemini-3.5-flash-lite`）
 
