@@ -241,6 +241,23 @@ class StudentDetail {
     };
   }
 
+  /// 興趣、能力評估、學習目標、物資及獎助學金以前是下拉選單，只有 FlutterFlow
+  /// 留下的假選項（FB-A11）。改成文字欄位後，這些假值當成空白顯示，資料不改寫。
+  static const placeholderOptions = {'選項1', '選項2', '選項3'};
+
+  static bool isPlaceholder(String? value) =>
+      value != null && placeholderOptions.contains(value.trim());
+
+  /// 表單與檢視頁要顯示的文字：假選項與 null 都當成空白。
+  static String freeText(String? value) =>
+      value == null || isPlaceholder(value) ? '' : value;
+
+  /// 表單儲存的值：老師沒填新內容時，保留原本的假選項，不產生多餘的寫入。
+  static String savedFreeText(String? original, String? input) {
+    final text = input ?? '';
+    return text.trim().isEmpty && isPlaceholder(original) ? original! : text;
+  }
+
   static StudentDetail empty() {
     return StudentDetail(
       id: null,
@@ -271,10 +288,10 @@ class StudentDetail {
       pickupRequirementDescription: null,
       familyStatus: FamilyStatus.bothParents,
       ethnicStatus: EthnicStatus.none,
-      interest: "選項1",
-      abilityEvaluation: "選項1",
-      learningGoals: "選項1",
-      resourcesAndScholarships: "選項1",
+      interest: "",
+      abilityEvaluation: "",
+      learningGoals: "",
+      resourcesAndScholarships: "",
       talentClass: "",
       specialCourse: "",
       studentIntroduction: "",

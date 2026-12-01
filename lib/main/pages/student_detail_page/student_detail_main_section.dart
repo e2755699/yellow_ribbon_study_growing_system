@@ -827,33 +827,32 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
     );
   }
 
+  /// 「其他」區塊的文字欄位（FB-A11）：以前的下拉選單只有假選項，改成直接打字。
+  Widget _freeTextField(StudentDetailState state,
+      {required Key key,
+      required String label,
+      required String? value,
+      required FormFieldSetter<String> onSaved}) {
+    return TextFormField(
+      key: key,
+      initialValue: StudentDetail.freeText(value),
+      decoration: InputDecoration(labelText: label),
+      minLines: 1,
+      maxLines: 4,
+      keyboardType: TextInputType.multiline,
+      onSaved: onSaved,
+      enabled: !state.isView && !isBusy,
+    );
+  }
+
   InfoCardLayoutWith2Column _otherInfo(StudentDetailState state) {
     return InfoCardLayoutWith2Column(title: "其他", columns1: [
-      DropdownButtonFormField(
-        decoration: const InputDecoration(labelText: '興趣'),
-        items: const [
-          DropdownMenuItem(
-            value: '選項1',
-            child: Text('選項1'),
-          ),
-          DropdownMenuItem(
-            value: '選項2',
-            child: Text('選項2'),
-          ),
-          DropdownMenuItem(
-            value: '選項3',
-            child: Text('選項3'),
-          ),
-        ],
-        onChanged: state.isView || isBusy
-            ? null
-            : (value) {
-                setState(() {
-                  _interest = value as String;
-                });
-              },
-        value: _interest,
-      ),
+      _freeTextField(state,
+          key: const Key('student-interest-input'),
+          label: '興趣',
+          value: _interest,
+          onSaved: (value) => _interest = StudentDetail.savedFreeText(
+              widget.studentDetail.interest, value)),
       TextFormField(
         initialValue: _talentClass,
         decoration: const InputDecoration(labelText: '才藝班'),
@@ -866,31 +865,12 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
         onSaved: (value) => _specialCourse = value,
         enabled: !state.isView && !isBusy,
       ),
-      DropdownButtonFormField(
-        decoration: const InputDecoration(labelText: '學習目標'),
-        items: const [
-          DropdownMenuItem(
-            value: '選項1',
-            child: Text('選項1'),
-          ),
-          DropdownMenuItem(
-            value: '選項2',
-            child: Text('選項2'),
-          ),
-          DropdownMenuItem(
-            value: '選項3',
-            child: Text('選項3'),
-          ),
-        ],
-        onChanged: state.isView || isBusy
-            ? null
-            : (value) {
-                setState(() {
-                  _learningGoals = value as String;
-                });
-              },
-        value: _learningGoals,
-      ),
+      _freeTextField(state,
+          key: const Key('student-learning-goals-input'),
+          label: '學習目標',
+          value: _learningGoals,
+          onSaved: (value) => _learningGoals = StudentDetail.savedFreeText(
+              widget.studentDetail.learningGoals, value)),
     ], columns2: [
       Row(
         children: [
@@ -939,56 +919,19 @@ class StudentDetailMainSectionState extends State<StudentDetailMainSection>
           //   ),
         ],
       ),
-      DropdownButtonFormField(
-        decoration: const InputDecoration(labelText: '能力評估'),
-        items: const [
-          DropdownMenuItem(
-            value: '選項1',
-            child: Text('選項1'),
-          ),
-          DropdownMenuItem(
-            value: '選項2',
-            child: Text('選項2'),
-          ),
-          DropdownMenuItem(
-            value: '選項3',
-            child: Text('選項3'),
-          ),
-        ],
-        onChanged: state.isView || isBusy
-            ? null
-            : (value) {
-                setState(() {
-                  _abilityEvaluation = value as String;
-                });
-              },
-        value: _abilityEvaluation,
-      ),
-      DropdownButtonFormField(
-        decoration: const InputDecoration(labelText: '物資及獎助學金'),
-        items: const [
-          DropdownMenuItem(
-            value: '選項1',
-            child: Text('選項1'),
-          ),
-          DropdownMenuItem(
-            value: '選項2',
-            child: Text('選項2'),
-          ),
-          DropdownMenuItem(
-            value: '選項3',
-            child: Text('選項3'),
-          ),
-        ],
-        onChanged: state.isView || isBusy
-            ? null
-            : (value) {
-                setState(() {
-                  _resourcesAndScholarships = value as String;
-                });
-              },
-        value: _resourcesAndScholarships,
-      ),
+      _freeTextField(state,
+          key: const Key('student-ability-evaluation-input'),
+          label: '能力評估',
+          value: _abilityEvaluation,
+          onSaved: (value) => _abilityEvaluation = StudentDetail.savedFreeText(
+              widget.studentDetail.abilityEvaluation, value)),
+      _freeTextField(state,
+          key: const Key('student-resources-input'),
+          label: '物資及獎助學金',
+          value: _resourcesAndScholarships,
+          onSaved: (value) => _resourcesAndScholarships =
+              StudentDetail.savedFreeText(
+                  widget.studentDetail.resourcesAndScholarships, value)),
     ]);
   }
 

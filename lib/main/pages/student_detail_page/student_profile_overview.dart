@@ -161,10 +161,14 @@ class StudentProfileOverview extends StatelessWidget {
             ('接送需求', student.needsPickup ? '需要接送' : '不需接送'),
             if (student.needsPickup)
               ('接送說明', student.pickupRequirementDescription ?? ''),
-            ('興趣', student.interest),
-            ('能力評估', student.abilityEvaluation),
-            ('學習目標', student.learningGoals),
-            ('物資及獎助學金', student.resourcesAndScholarships),
+            // FB-A11：以前下拉選單的假選項「選項1～3」顯示成尚未填寫。
+            ('興趣', StudentDetail.freeText(student.interest)),
+            ('能力評估', StudentDetail.freeText(student.abilityEvaluation)),
+            ('學習目標', StudentDetail.freeText(student.learningGoals)),
+            (
+              '物資及獎助學金',
+              StudentDetail.freeText(student.resourcesAndScholarships)
+            ),
             ('才藝班', student.talentClass),
             ('特殊課程', student.specialCourse),
           ]),
