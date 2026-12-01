@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:a2ui_agent/a2ui_agent.dart';
+import 'package:a2ui_core/a2ui_core.dart';
+import 'package:admin_web/ai_report/a2ui_reply.dart';
 import 'package:admin_web/ai_report/ai_report_page.dart';
 import 'package:admin_web/ai_report/ai_report_session.dart';
 import 'package:admin_web/ai_report/report_catalog.dart';
@@ -26,7 +29,11 @@ final queryContext = ReportQueryContext(
 );
 
 /// 依使用者訊息最後指定的 surfaceId 回一份 A2UI 報表（格式同 Gemini 實際回覆）。
-String reportReply(String surfaceId, {bool unsupported = false}) {
+String reportReply(
+  String surfaceId, {
+  bool unsupported = false,
+  bool hyphenIds = false,
+}) {
   final components = unsupported
       ? [
           {
@@ -71,6 +78,15 @@ String reportReply(String surfaceId, {bool unsupported = false}) {
             'site': '示範東區據點',
           },
         ];
+  if (hyphenIds) {
+    final rename = {'m': 'tile-leave', 't': 'table-leave', 'o': 'open-report'};
+    for (final c in components) {
+      c['id'] = rename[c['id']] ?? c['id']!;
+      if (c['children'] case final List<Object?> kids) {
+        c['children'] = [for (final k in kids) rename[k] ?? k!];
+      }
+    }
+  }
   final message = [
     {
       'version': '1.0',
@@ -200,6 +216,59 @@ void main() {
     await session.ask('西區這週');
     expect(session.current!.error, OverviewAskBar.unavailableMessage);
     expect(session.busy, isFalse);
+    session.dispose();
+  });
+
+  test('Gemini 偶爾用連字號當元件 id：改成底線並更新參照，解析成功', () {
+    final fixed = normalizeComponentIds(
+      reportReply('report-1', hyphenIds: true),
+    );
+    expect(fixed, isNot(contains('"tile-leave"')));
+    expect(fixed, contains('"tile_leave"'));
+    final agent =
+        A2uiGenerator(
+          catalogs: [CatalogConfig(buildReportCatalog(queryContext))],
+          inferenceFormatFactory: const DirectJsonFormatFactory(),
+        ).createProcessor(
+          A2uiRendererCapabilities.forCatalogIds([
+            reportCatalogId,
+          ], version: A2uiProtocolVersion.v1_0),
+        );
+    expect(
+      () => agent.parseResponse(
+        reportReply('report-1', hyphenIds: true),
+        state: agent.createState(),
+      ),
+      throwsA(anything),
+      reason: '未處理的回覆確實會被 A2UI 拒絕',
+    );
+    expect(agent.parseResponse(fixed, state: agent.createState()), isNotEmpty);
+    const plain = '沒有區塊的回覆';
+    expect(normalizeComponentIds(plain), plain);
+    const broken = '<a2ui-json>[不是 JSON</a2ui-json>';
+    expect(normalizeComponentIds(broken), broken);
+  });
+
+  test('連字號 id 的回覆在對話中自動修正；回不出報表時自動再問一次', () async {
+    final fake = FakeGemini()
+      ..reply = (id, _) => reportReply(id, hyphenIds: true);
+    final session = AiReportSession(
+      client: fake.client(),
+      context: queryContext,
+    );
+    await session.ask('今年誰最需要關注');
+    expect(session.current!.surface, isNotNull);
+    expect(fake.requests, hasLength(1));
+
+    var calls = 0;
+    fake.reply = (id, _) => ++calls == 1 ? '我不確定。' : reportReply(id);
+    await session.ask('西區這週');
+    expect(session.current!.error, isNull);
+    expect(session.current!.surface, isNotNull);
+    expect(fake.requests, hasLength(3), reason: '第一次回覆失敗後自動再問一次');
+    final retried =
+        fake.requests.last['contents'].last['parts'][0]['text'] as String;
+    expect(retried, contains('report-3'), reason: '重問用新的 surfaceId');
     session.dispose();
   });
 
