@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01
+
+### Added — WEB-A3 後台「一句話開報表」AI demo
+
+- 後台首頁新增「用一句話找報表」：Firebase AI Logic（Gemini Developer API，模型 `gemini-3.5-flash-lite`）把問題翻成明細報表的種類、期間、地區、學校、年級與分類，直接開啟明細頁並顯示「AI 理解成」。做不到的問題顯示原因與改問範例；AI 無法使用時提示改用查看報表。
+- 只送問題文字（學生姓名先在瀏覽器內遮蔽）、日期與選項名稱，不送學生名單或紀錄。用純 Dart `http` 呼叫 REST，未加原生外掛。依使用者要求以 Firebase CLI 開通 prod 的 AI Logic（Spark 方案）。
+- 明細頁年級篩選接上 FB-A8 年級（小一～高三，含每年自動升級）；示範資料加上合成年級。
+- 修正缺勤警報跨期間歸零：往前多讀 31 天，期間開始前就開始、本期仍在缺勤的連續缺勤照算。
+- 新增正式元件 `OverviewAskBar`、`OverviewAiQueryBanner` 與 Widgetbook 案例。詳見 `docs/testing/2026-12-01-admin-ai-report-query.md` 與知識庫 `admin-ai-report-query.md`。
+
 ## 2026-11-30
 
 ### Added — WEB-A2 後台首頁：學生概況 dashboard
