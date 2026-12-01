@@ -7,9 +7,12 @@ const {doc,getDoc,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp}=re
 let env;
 const DAY='2026-10-01';
 const rid=s=>`${DAY}.a.${s}`;
-const fields=['performanceRating','remarks','excellentCharacters','classPerformanceRating','mathPerformanceRating','chinesePerformanceRating','englishPerformanceRating','socialPerformanceRating'];
+// Old app versions and existing records only know the legacy fields; FB-A12 (#66) adds five new ones.
+const legacyFields=['performanceRating','remarks','excellentCharacters','classPerformanceRating','mathPerformanceRating','chinesePerformanceRating','englishPerformanceRating','socialPerformanceRating'];
+const fields=[...legacyFields,'homeworkStatus','learningAttitudeRating','emotionRating','interactionRating','participationRating'];
 const blank={performanceRating:null,remarks:'',excellentCharacters:[],classPerformanceRating:null,mathPerformanceRating:null,chinesePerformanceRating:null,englishPerformanceRating:null,socialPerformanceRating:null};
-const full={performanceRating:'excellent',remarks:'x'.repeat(4000),excellentCharacters:Array.from({length:30},(_,i)=>String(i).padEnd(80,'x')),classPerformanceRating:5,mathPerformanceRating:4,chinesePerformanceRating:3,englishPerformanceRating:2,socialPerformanceRating:1};
+const legacyFull={performanceRating:'excellent',remarks:'x'.repeat(4000),excellentCharacters:Array.from({length:30},(_,i)=>String(i).padEnd(80,'x')),classPerformanceRating:5,mathPerformanceRating:4,chinesePerformanceRating:3,englishPerformanceRating:2,socialPerformanceRating:1};
+const full={...legacyFull,homeworkStatus:'notBrought',learningAttitudeRating:4,emotionRating:5,interactionRating:3,participationRating:1};
 function record(s,kind){return {schemaVersion:2,studentId:s,locationId:'a',dateKey:DAY,enrollmentId:'e'+s,nameSnapshot:'Synthetic',revision:1,values:kind==='attendance'?{status:null,leaveReason:''}:blank,provenance:'confirmed',confirmedFields:[],updatedBy:'teacher',updatedAt:new Date(),lastOperationId:'seed',...(kind==='performance'?{awardActive:false,awardReviewRequired:false}:{})};}
 before(async()=>env=await initializeTestEnvironment({projectId:'demo-yellow-ribbon-roster',firestore:{host:'127.0.0.1',port:Number(process.env.ROSTER_RULES_PORT||8190),rules:readFileSync('../roster.rules','utf8')}}));
 after(async()=>env?.cleanup());
@@ -31,12 +34,13 @@ beforeEach(async()=>{
  });
 });
 function receipt(b,db,uid,op,action='saveRecords',sites=['a']){b.set(doc(db,'record_operations/'+op),{uid,hash:'a'.repeat(64),action,result:{records:{}},locationIds:sites,createdAt:serverTimestamp()});}
-async function save(kind,{uid='teacher',invalid=-1,tagsOverride}={}){
+async function save(kind,{uid='teacher',invalid=-1,tagsOverride,legacy=false,bad}={}){
  const db=env.authenticatedContext(uid).firestore(),b=writeBatch(db),op='op_'+kind;
  receipt(b,db,uid,op);
- for(let i=0;i<30;i++){const s='s'+i;const r={...record(s,kind),revision:2,values:kind==='attendance'?{status:'attend',leaveReason:''}:{...full},confirmedFields:kind==='attendance'?['status']:fields,updatedBy:uid,updatedAt:serverTimestamp(),lastOperationId:op};
+ for(let i=0;i<30;i++){const s='s'+i;const r={...record(s,kind),revision:2,values:kind==='attendance'?{status:'attend',leaveReason:''}:{...(legacy?legacyFull:full)},confirmedFields:kind==='attendance'?['status']:(legacy?legacyFields:fields),updatedBy:uid,updatedAt:serverTimestamp(),lastOperationId:op};
  if(tagsOverride!==undefined && kind==='performance')r.values.excellentCharacters=tagsOverride;
- if(i===invalid)r.values[kind==='attendance'?'status':'mathPerformanceRating']=kind==='attendance'?'forged':8;
+ if(i===invalid&&bad)Object.assign(r.values,bad);
+ else if(i===invalid)r.values[kind==='attendance'?'status':'mathPerformanceRating']=kind==='attendance'?'forged':8;
  if(kind==='performance')r.awardActive=true;
  b.set(doc(db,kind+'_records/'+rid(s)),r);
  if(kind==='performance'){
@@ -51,6 +55,10 @@ test('30 existing attendance records commit atomically',async()=>assertSucceeds(
 test('30 full performance records, wallets and immutable events commit atomically',async()=>assertSucceeds(save('performance')));
 test('one illegal attendance row rejects all 30 writes',async()=>{await assertFails(save('attendance',{invalid:17}));await unchanged('attendance');});
 test('one illegal full score rejects records, rewards and receipt together',async()=>{await assertFails(save('performance',{invalid:17}));await unchanged('performance');});
+test('old app performance write without the FB-A12 items still commits',async()=>assertSucceeds(save('performance',{legacy:true})));
+for(const [label,bad] of Object.entries({homeworkUnknown:{homeworkStatus:'lost'},homeworkNumber:{homeworkStatus:1},attitudeZero:{learningAttitudeRating:0},emotionSix:{emotionRating:6},interactionText:{interactionRating:'4'},participationFraction:{participationRating:2.5}}))
+ test('FB-A12 item rejects '+label,async()=>{await assertFails(save('performance',{invalid:5,bad}));await unchanged('performance');});
+test('FB-A12 items can be cleared back to empty',async()=>{await assertSucceeds(save('performance'));const db=env.authenticatedContext('teacher').firestore(),b=writeBatch(db),op='op_clear';receipt(b,db,'teacher',op);const ref=doc(db,'performance_records/'+rid('s0'));const cur=(await env.withSecurityRulesDisabled(async c=>(await getDoc(doc(c.firestore(),'performance_records/'+rid('s0')))).data()));b.set(ref,{...cur,revision:3,values:{...cur.values,homeworkStatus:null,learningAttitudeRating:null,emotionRating:null,interactionRating:null,participationRating:null},updatedBy:'teacher',updatedAt:serverTimestamp(),lastOperationId:op});await assertSucceeds(b.commit());});
 test('teacher cannot commit another site batch',async()=>{await assertFails(save('attendance',{uid:'other'}));await unchanged('attendance');});
 test('revoked staff cannot commit pending edits',async()=>{await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'staff_access/teacher'),{active:false}));await assertFails(save('attendance'));await unchanged('attendance');});
 test('client gate blocks writes until backfill cutover',async()=>{await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'app_config/roster'),{clientWritesEnabled:false}));await assertFails(save('attendance'));await unchanged('attendance');});

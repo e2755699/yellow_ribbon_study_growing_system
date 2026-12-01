@@ -25,17 +25,32 @@ class RosterCommands {
   RosterCommands(this.store, {DateTime Function()? clock})
       : clock = clock ?? DateTime.now;
 
+  /// 1～5 分的評量。上課表現與四科已停用（FB-A5、FB-A12），舊資料與舊版 App
+  /// 仍會寫入，所以照樣接受。
   static const ratingFields = [
+    'learningAttitudeRating',
+    'emotionRating',
+    'interactionRating',
+    'participationRating',
     'classPerformanceRating',
     'mathPerformanceRating',
     'chinesePerformanceRating',
     'englishPerformanceRating',
     'socialPerformanceRating',
   ];
+
+  /// 課業完成度的選項（FB-A12），與 `HomeworkStatus` 的名稱一致。
+  static const homeworkStatuses = [
+    'allDone',
+    'notDone',
+    'notBrought',
+    'noHomework'
+  ];
   static const performanceFields = [
     'performanceRating',
     'remarks',
     'excellentCharacters',
+    'homeworkStatus',
     ...ratingFields,
   ];
 
@@ -153,6 +168,8 @@ class RosterCommands {
       } else if (k == 'performanceRating') {
         require([null, 'excellent', 'good', 'average', 'poor', 'terrible']
             .contains(v));
+      } else if (k == 'homeworkStatus') {
+        require(v == null || homeworkStatuses.contains(v));
       } else if (ratingFields.contains(k)) {
         require(v == null || (v is int && v >= 1 && v <= 5));
       } else if (k == 'excellentCharacters') {

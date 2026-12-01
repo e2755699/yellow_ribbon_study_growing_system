@@ -221,6 +221,7 @@ class _DailyRosterPageState extends State<DailyRosterPage>
       'performanceRating': '整體表現',
       'remarks': '備註',
       'excellentCharacters': '品格標籤',
+      'homeworkStatus': PerformanceRecordCard.homeworkLabel,
       ...PerformanceRecordCard.metrics
     };
     final accepted = await showDialog<bool>(

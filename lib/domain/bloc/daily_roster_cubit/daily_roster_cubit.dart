@@ -10,6 +10,7 @@ import '../../model/roster/roster_models.dart';
 import '../../repo/roster_repository.dart';
 import '../../service/roster_policy.dart';
 import '../../model/roster/roster_command_failure.dart';
+import '../../service/roster_commands.dart';
 
 class RosterSaveFeedback {
   final String message;
@@ -339,16 +340,7 @@ class DailyRosterCubit extends Cubit<DailyRosterState> {
     final current = values(sid);
     final fields = kind == 'attendance'
         ? ['status', 'leaveReason']
-        : [
-            'performanceRating',
-            'remarks',
-            'excellentCharacters',
-            'classPerformanceRating',
-            'mathPerformanceRating',
-            'chinesePerformanceRating',
-            'englishPerformanceRating',
-            'socialPerformanceRating'
-          ];
+        : RosterCommands.performanceFields;
     final patch = {
       for (final key in fields)
         if (current.containsKey(key)) key: current[key]

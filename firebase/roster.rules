@@ -136,10 +136,16 @@ service cloud.firestore {
           && (v.get('status',null)==o.get('status',null) || v.get('status',null) in [null,'attend','absent','leave','late','earlyLeave','busAbsent'])
           && (v.get('leaveReason',null)==o.get('leaveReason',null) || (v.leaveReason is string && v.leaveReason.size()<=4000))
           && (!(c.hasAny(['status','leaveReason'])) || v.get('status',null)=='leave' || v.get('leaveReason','')==''))
-        : (c.hasOnly(["performanceRating","remarks","excellentCharacters","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
+        : (c.hasOnly(["performanceRating","remarks","excellentCharacters","homeworkStatus","learningAttitudeRating","emotionRating","interactionRating","participationRating","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
           && (v.get('performanceRating',null)==o.get('performanceRating',null) || v.get('performanceRating',null) in [null,'excellent','good','average','poor','terrible'])
           && (v.get('remarks',null)==o.get('remarks',null) || (v.remarks is string && v.remarks.size()<=4000))
           && (v.get('excellentCharacters',null)==o.get('excellentCharacters',null) || tags(v.excellentCharacters))
+          // FB-A12 (#66): homework completion plus four 1-5 ratings; the retired subject scores stay accepted for old data and old app versions.
+          && (v.get('homeworkStatus',null)==o.get('homeworkStatus',null) || v.get('homeworkStatus',null) in [null,'allDone','notDone','notBrought','noHomework'])
+          && score(v,o,'learningAttitudeRating')
+          && score(v,o,'emotionRating')
+          && score(v,o,'interactionRating')
+          && score(v,o,'participationRating')
           && score(v,o,'classPerformanceRating')
           && score(v,o,'mathPerformanceRating')
           && score(v,o,'chinesePerformanceRating')
@@ -154,7 +160,7 @@ service cloud.firestore {
         && d.schemaVersion==2 && d.revision is int && d.revision==old.get('revision',0)+1
         && d.nameSnapshot is string && d.nameSnapshot.size()<=120
         && d.provenance in ['confirmed','partiallyConfirmed','legacyUnverified']
-        && d.confirmedFields is list && d.confirmedFields.hasOnly(kind=='attendance'?['status','leaveReason']:["performanceRating","remarks","excellentCharacters","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
+        && d.confirmedFields is list && d.confirmedFields.hasOnly(kind=='attendance'?['status','leaveReason']:["performanceRating","remarks","excellentCharacters","homeworkStatus","learningAttitudeRating","emotionRating","interactionRating","participationRating","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
         && actor(d) && fresh(d.lastOperationId,d.locationId)
         && ((manager() && old.size()>0 && d.get('correctionReason','') is string && d.get('correctionReason','').size()>=3 && d.correctionReason.size()<=4000)
           || membership(d.locationId,d.enrollmentId,d.studentId,d.dateKey))

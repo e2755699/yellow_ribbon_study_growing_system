@@ -48,6 +48,22 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 - **當天入班當天離班／轉據點（2026-10-04 修正，`990c2da`）**：封存或轉據點會把舊期間的結束日設成生效日。生效日等於入班日時，期間變成零天，被 `roster.rules:388` 的 `startDate < endDateExclusive` 拒絕，整筆交易失敗，App 顯示「沒有操作權限」。修正方式：`_membership` 先檢查，不符合就回傳 `same-day-enrollment`，訊息是「這位學生今天才入班，離班或轉據點最早要從明天開始生效」。規則沒有改。若要改成「當天封存視為取消入班」，規則也要一起改，需使用者決定。
 - **App 與規則檢查不一致的風險**：這次的 bug 屬於「App 允許、規則拒絕」。規則拒絕一律回傳 permission-denied，畫面看不出真正原因。建議逐一比對每個操作的 App 端檢查與規則（已建議 Codex 做）。
 
+## 每日表現欄位（FB-A6 #37、FB-A7 #38、FB-A12 #66，2026-12-01）
+
+- **已確認需求**：北區 2026-12-01 回覆：
+  - 數學、國文、英文、社會四科拿掉，改成課業完成度、情緒表現、人際互動、活動參與。
+  - 課業完成度用「全部完成／未完成／缺帶／無功課」四個選項，其餘 1～5 分。
+  - 學習態度（1～5 分）、整體表現、品格標籤保留。
+- **欄位**：都存在 `performance_records.values`，都可以不選。
+  - `homeworkStatus`：值是 `allDone`、`notDone`、`notBrought`、`noHomework`，對應 `HomeworkStatus`。
+  - `learningAttitudeRating`、`emotionRating`、`interactionRating`、`participationRating`：整數 1～5。
+- **停用欄位**：`classPerformanceRating`（FB-A5）與四科 `math`／`chinese`／`english`／`socialPerformanceRating` 不再顯示。
+  - 舊分數保留，個人歷史只在該月有舊分數時顯示月平均。
+  - rules 與 `RosterCommands` 仍接受這些欄位，舊版 App 照常儲存。
+- **畫面順序**：整體表現、課業完成度、學習態度、情緒表現、人際互動、活動參與、備註、品格標籤（`PerformanceRecordCard`）。
+- **上線順序**：先部署 rules，再發 App。舊 rules 不認得新欄位，新版 App 儲存每日表現會整筆被拒。
+- **未驗**：rules 由 GitHub Actions 的 emulator 測試；正式部署與 iPad 實機尚未驗收。
+
 ## 年級與排序（FB-A8 #39、FB-A10 #51，2026-11-30）
 
 - **已確認需求**：使用者 2026-11-30 決定新增手動年級欄位，不用生日推算；年級放在表單「學校」右邊同一排；每年開學日自動升一級，開學日由管理者設定，老師看不到這個設定。
