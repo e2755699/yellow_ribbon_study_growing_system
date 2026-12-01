@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 import 'package:yellow_ribbon_study_growing_system/admin/student_overview_demo.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_overview_cubit/student_overview_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/roster/report_query.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/student_overview.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_grade.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/student_overview_service.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_ask_bar.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_blocks.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_charts.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_controls.dart';
@@ -15,6 +19,12 @@ import '../gallery_environment.dart';
 final _today = DateTime(2026, 11, 30);
 final _demo = studentOverviewDemo(today: _today);
 final _data = _demo.snapshot(fetchedAt: DateTime(2026, 11, 30, 9, 5));
+final _grades = {
+  for (final facts in _demo.profiles.values)
+    if (facts.grade case final grade?) grade
+}.toList()
+  ..sort((a, b) =>
+      StudentGrade.labels.indexOf(a).compareTo(StudentGrade.labels.indexOf(b)));
 
 StudentOverviewState demoOverviewState(
     {OverviewGranularity granularity = OverviewGranularity.month,
@@ -40,6 +50,7 @@ StudentOverviewState demoOverviewState(
       error: variant == 'error' ? '資料讀取失敗，請檢查連線後重試。' : null,
       updatedAt: DateTime(2026, 11, 30, 9, 5),
       schools: const ['示範國小', '示範國中', '示範實驗國小', '示範高中', ''],
+      grades: _grades,
       overview: variant == 'loading' || variant == 'error'
           ? null
           : StudentOverviewService.build(variant == 'empty' ? empty : _data,
@@ -52,8 +63,9 @@ StudentOverviewState demoOverviewState(
 Widget _padded(Widget child) =>
     Padding(padding: const EdgeInsets.all(16), child: child);
 
-Widget _home(StudentOverviewState state) => ProductPreview(
+Widget _home(StudentOverviewState state, {Widget? ask}) => ProductPreview(
     builder: (_) => _padded(StudentOverviewView(
+        ask: ask,
         state: state,
         navigation: AdminNavigationBar(
             selected: AdminSection.overview,
@@ -85,11 +97,15 @@ Widget overviewEmpty(BuildContext context) =>
 @widgetbook.UseCase(name: 'Overview error', type: StudentOverviewView)
 Widget overviewError(BuildContext context) =>
     _home(demoOverviewState(variant: 'error'));
+@widgetbook.UseCase(name: 'Overview with AI ask', type: StudentOverviewView)
+Widget overviewAsk(BuildContext context) =>
+    _home(demoOverviewState(), ask: OverviewAskBar(onAsk: (_) {}));
 
 Widget _report(OverviewReportKind kind,
         {OverviewGranularity granularity = OverviewGranularity.month,
         String? category,
-        String? siteId}) =>
+        String? siteId,
+        Widget? banner}) =>
     ProductPreview(
         builder: (_) => _padded(StudentOverviewReportView(
             kind: kind,
@@ -106,7 +122,8 @@ Widget _report(OverviewReportKind kind,
             onGrade: (_) {},
             onCategory: (_) {},
             onRefresh: () {},
-            onClearFilters: () {})));
+            onClearFilters: () {},
+            banner: banner)));
 
 @widgetbook.UseCase(
     name: 'Attendance report sick leave', type: StudentOverviewReportView)
@@ -123,10 +140,9 @@ Widget reportAlerts(BuildContext context) =>
     _report(OverviewReportKind.alerts, granularity: OverviewGranularity.year);
 @widgetbook.UseCase(
     name: 'Report filtered empty', type: StudentOverviewReportView)
-Widget reportFilteredEmpty(BuildContext context) => _report(
-    OverviewReportKind.alerts,
-    granularity: OverviewGranularity.day,
-    category: 'ended');
+Widget reportFilteredEmpty(BuildContext context) =>
+    _report(OverviewReportKind.alerts,
+        granularity: OverviewGranularity.day, category: 'ended');
 
 Widget _tile(String variant) => ProductPreview(
     builder: (_) => _padded(SizedBox(
@@ -183,8 +199,7 @@ Widget _trend(OverviewGranularity granularity, {bool empty = false}) =>
                 ])));
 
 @widgetbook.UseCase(name: 'Daily trend month', type: OverviewTrendChart)
-Widget trendMonth(BuildContext context) =>
-    _trend(OverviewGranularity.month);
+Widget trendMonth(BuildContext context) => _trend(OverviewGranularity.month);
 @widgetbook.UseCase(name: 'Monthly trend year', type: OverviewTrendChart)
 Widget trendYear(BuildContext context) => _trend(OverviewGranularity.year);
 @widgetbook.UseCase(name: 'Trend without records', type: OverviewTrendChart)
@@ -196,24 +211,23 @@ Widget legend(BuildContext context) => ProductPreview(
 
 @widgetbook.UseCase(name: 'Leave share', type: OverviewDonutChart)
 Widget donut(BuildContext context) => ProductPreview(
-    builder: (_) => _padded(const OverviewDonutChart(
-            centerLabel: '請假人次',
-            segments: [
-              OverviewDonutSegment('事假', 18, 'info'),
-              OverviewDonutSegment('病假', 14, 'accent3'),
-              OverviewDonutSegment('喪假', 2, 'accent1'),
-              OverviewDonutSegment('其他', 6, 'secondaryText'),
-            ])));
-@widgetbook.UseCase(name: 'Leave share single category', type: OverviewDonutChart)
+    builder: (_) =>
+        _padded(const OverviewDonutChart(centerLabel: '請假人次', segments: [
+          OverviewDonutSegment('事假', 18, 'info'),
+          OverviewDonutSegment('病假', 14, 'accent3'),
+          OverviewDonutSegment('喪假', 2, 'accent1'),
+          OverviewDonutSegment('其他', 6, 'secondaryText'),
+        ])));
+@widgetbook.UseCase(
+    name: 'Leave share single category', type: OverviewDonutChart)
 Widget donutSingle(BuildContext context) => ProductPreview(
-    builder: (_) => _padded(const OverviewDonutChart(
-            centerLabel: '請假人次',
-            segments: [
-              OverviewDonutSegment('事假', 0, 'info'),
-              OverviewDonutSegment('病假', 3, 'accent3'),
-              OverviewDonutSegment('喪假', 0, 'accent1'),
-              OverviewDonutSegment('其他', 0, 'secondaryText'),
-            ])));
+    builder: (_) =>
+        _padded(const OverviewDonutChart(centerLabel: '請假人次', segments: [
+          OverviewDonutSegment('事假', 0, 'info'),
+          OverviewDonutSegment('病假', 3, 'accent3'),
+          OverviewDonutSegment('喪假', 0, 'accent1'),
+          OverviewDonutSegment('其他', 0, 'secondaryText'),
+        ])));
 @widgetbook.UseCase(name: 'Sparkline with gap', type: OverviewSparkline)
 Widget sparkline(BuildContext context) => ProductPreview(
     builder: (_) => _padded(const SizedBox(
@@ -233,8 +247,7 @@ Widget periodHome(BuildContext context) => ProductPreview(
         onPrevious: () {},
         onNext: () {},
         canNext: false)));
-@widgetbook.UseCase(
-    name: 'Period day to year', type: OverviewPeriodSelector)
+@widgetbook.UseCase(name: 'Period day to year', type: OverviewPeriodSelector)
 Widget periodReport(BuildContext context) => ProductPreview(
     builder: (_) => _padded(OverviewPeriodSelector(
         period: OverviewPeriod(OverviewGranularity.year, DateTime(2025, 6)),
@@ -261,6 +274,55 @@ Widget navMonthly(BuildContext context) => ProductPreview(
         onTheme: () {},
         onExit: () {})));
 
+/// AI 問句（WEB-A3）：合成問句與 AI 理解的條件，不呼叫 AI。
+final _aiQuery = ReportQuery(
+    question: '東區上個月請病假的學生',
+    kind: ReportQueryKind.attendance,
+    period: OverviewPeriod(OverviewGranularity.month, DateTime(2026, 11, 1)),
+    siteId: 'demo-east',
+    category: 'sick');
+
+@widgetbook.UseCase(
+    name: 'Report from AI question', type: StudentOverviewReportView)
+Widget reportFromAi(BuildContext context) =>
+    _report(OverviewReportKind.attendance,
+        category: 'sick',
+        siteId: 'demo-east',
+        banner: OverviewAiQueryBanner(
+            question: _aiQuery.question,
+            labels: _aiQuery.labels(_demo.sites),
+            onDismiss: () {}));
+
+@widgetbook.UseCase(name: 'Ask idle', type: OverviewAskBar)
+Widget askIdle(BuildContext context) =>
+    ProductPreview(builder: (_) => _padded(OverviewAskBar(onAsk: (_) {})));
+@widgetbook.UseCase(name: 'Ask busy', type: OverviewAskBar)
+Widget askBusy(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(
+        OverviewAskBar(onAsk: (_) {}, busy: true, initialText: '今年誰最需要關注')));
+@widgetbook.UseCase(name: 'Ask unsupported', type: OverviewAskBar)
+Widget askUnsupported(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(OverviewAskBar(
+        onAsk: (_) {},
+        initialText: '誰數學最好',
+        message: '報表沒有成績資料，可以改問「這個月誰的出席率最低」。',
+        onDismissMessage: () {})));
+@widgetbook.UseCase(name: 'Ask unavailable', type: OverviewAskBar)
+Widget askUnavailable(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(OverviewAskBar(
+        onAsk: (_) {},
+        initialText: '東區上個月請病假的學生',
+        message: ReportAskCubit.unavailableMessage,
+        messageTone: 'warning',
+        onDismissMessage: () {})));
+
+@widgetbook.UseCase(name: 'AI query banner', type: OverviewAiQueryBanner)
+Widget aiBanner(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(OverviewAiQueryBanner(
+        question: _aiQuery.question,
+        labels: _aiQuery.labels(_demo.sites),
+        onDismiss: () {})));
+
 @widgetbook.UseCase(name: 'Notice loading', type: OverviewNotice)
 Widget noticeLoading(BuildContext context) => ProductPreview(
     builder: (_) => _padded(const OverviewNotice(
@@ -281,8 +343,7 @@ Widget table(BuildContext context) => ProductPreview(
           OverviewColumn('狀態', width: 120),
         ], rows: [
           [
-            OverviewCellText('示範同學03',
-                subtitle: '示範東區據點・示範國中', bold: true),
+            OverviewCellText('示範同學03', subtitle: '示範東區據點・示範國中', bold: true),
             OverviewCellText('4', bold: true),
             OverviewStatusChip('持續中', toneKey: 'error'),
           ],
@@ -295,8 +356,8 @@ Widget table(BuildContext context) => ProductPreview(
         ])));
 @widgetbook.UseCase(name: 'Cell text with subtitle', type: OverviewCellText)
 Widget cell(BuildContext context) => ProductPreview(
-    builder: (_) => _padded(const OverviewCellText('示範同學01',
-        subtitle: '示範東區據點・示範國小', bold: true)));
+    builder: (_) => _padded(
+        const OverviewCellText('示範同學01', subtitle: '示範東區據點・示範國小', bold: true)));
 @widgetbook.UseCase(name: 'Status chips', type: OverviewStatusChip)
 Widget chips(BuildContext context) => ProductPreview(
     builder: (_) => _padded(const Wrap(spacing: 8, children: [
@@ -312,18 +373,17 @@ Widget siteField(BuildContext context) => ProductPreview(
         child: OverviewSiteField(state: demoOverviewState(), onSite: (_) {}))));
 @widgetbook.UseCase(name: 'Update status', type: OverviewUpdateStatus)
 Widget updateStatus(BuildContext context) => ProductPreview(
-    builder: (_) => _padded(Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              OverviewUpdateStatus(state: demoOverviewState(), onRefresh: () {}),
-              const SizedBox(height: 12),
-              OverviewUpdateStatus(
-                  state: StudentOverviewState(
-                      period: OverviewPeriod(OverviewGranularity.month, _today),
-                      today: _today,
-                      sites: _demo.sites,
-                      updatedAt: DateTime(2026, 11, 30, 8, 50),
-                      error: '資料讀取失敗，請檢查連線後重試。',
-                      overview: demoOverviewState().overview),
-                  onRefresh: () {}),
-            ])));
+    builder: (_) =>
+        _padded(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          OverviewUpdateStatus(state: demoOverviewState(), onRefresh: () {}),
+          const SizedBox(height: 12),
+          OverviewUpdateStatus(
+              state: StudentOverviewState(
+                  period: OverviewPeriod(OverviewGranularity.month, _today),
+                  today: _today,
+                  sites: _demo.sites,
+                  updatedAt: DateTime(2026, 11, 30, 8, 50),
+                  error: '資料讀取失敗，請檢查連線後重試。',
+                  overview: demoOverviewState().overview),
+              onRefresh: () {}),
+        ])));

@@ -3,7 +3,8 @@ import '../model/roster/roster_models.dart';
 import '../model/roster/student_overview.dart';
 import '../repo/roster_repository.dart';
 
-/// 學生主檔中篩選用的欄位。年級要等 FB-A8 的年級欄位，目前一律為 null。
+/// 學生主檔中篩選用的欄位。年級為顯示名稱（小一～高三，超出範圍為「請更新年級」），
+/// 沒填為 null。
 class StudentProfileFacts {
   const StudentProfileFacts({this.school = '', this.grade});
   final String school;
@@ -135,6 +136,17 @@ class StudentOverviewService {
   ///
   /// [compare] 時另算上一期。期間包含 [asOf]（今天）時，上一期只算到相同
   /// 天數（例：本週一～三對上週一～三），避免拿未過完的本期比整個上一期。
+  /// 缺勤警報往前多看的天數：跨週／跨月仍在持續的連續缺勤不因期間開始而歸零。
+  static const alertLookbackDays = 31;
+
+  /// 讀取範圍要涵蓋的最早日期（含警報回看）。
+  static BusinessDate fetchStart(OverviewPeriod period, {bool compare = false}) {
+    final lookback = BusinessDate.fromCalendar(DateTime(period.start.year,
+        period.start.month, period.start.day - alertLookbackDays));
+    final first = compare ? period.previous.from : period.from;
+    return lookback.compareTo(first) < 0 ? lookback : first;
+  }
+
   static StudentOverview build(OverviewSnapshot data,
       {required OverviewPeriod period,
       bool compare = false,
@@ -238,9 +250,23 @@ class StudentOverviewService {
               reason: (r.values['leaveReason'] as String? ?? '').trim())
     ];
 
+    // 警報看期間結束前的紀錄（含往前回看），只列與本期重疊的連續缺勤。
+    final lookbackFrom = BusinessDate.fromCalendar(DateTime(period.start.year,
+        period.start.month, period.start.day - alertLookbackDays));
+    final alertRows = <String, List<DailyRecord>>{};
+    for (final r in data.attendance) {
+      if (!byStudent.containsKey(r.studentId) ||
+          r.date.compareTo(lookbackFrom) < 0 ||
+          r.date.compareTo(period.to) > 0 ||
+          !inScope(r)) {
+        continue;
+      }
+      (alertRows[r.studentId] ??= []).add(r);
+    }
     final alerts = <AbsenceAlert>[];
-    for (final entry in byStudent.entries) {
-      final alert = longestAbsence(entry.value, studentById[entry.key]!);
+    for (final entry in alertRows.entries) {
+      final alert = longestAbsence(entry.value, studentById[entry.key]!,
+          notBefore: period.from);
       if (alert != null) alerts.add(alert);
     }
     alerts.sort((a, b) {
@@ -318,9 +344,11 @@ class StudentOverviewService {
   /// 連續無故缺勤 3 次以上才回傳。依紀錄日期排序；請假、出席、遲到、早退
   /// 會中斷連續；沒有紀錄的日子不在清單中，因此自然跳過。
   /// 仍在持續的一段優先（最需要處理）；否則回傳最長、同長取較晚的一段。
+  /// [notBefore]：只計最後一次缺勤在這天（含）之後的連續缺勤，
+  /// 讓期間開始前就已經開始的連續缺勤仍算進本期。
   static AbsenceAlert? longestAbsence(
       List<DailyRecord> rows, OverviewStudent student,
-      {int threshold = 3}) {
+      {int threshold = 3, BusinessDate? notBefore}) {
     final sorted = rows.where((r) => r.values['status'] != null).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     final runs = <AbsenceAlert>[];
@@ -348,6 +376,9 @@ class StudentOverviewService {
       }
     }
     if (run > 0) close(sorted.length - 1);
+    if (notBefore != null) {
+      runs.removeWhere((r) => r.last.compareTo(notBefore) < 0);
+    }
     if (runs.isEmpty) return null;
     final ongoing = runs.where((r) => r.ongoing).firstOrNull;
     if (ongoing != null) return ongoing;

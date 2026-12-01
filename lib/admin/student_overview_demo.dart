@@ -1,4 +1,5 @@
 import '../domain/model/roster/roster_models.dart';
+import '../domain/model/student/student_grade.dart';
 import '../domain/repo/memory_roster_repository.dart';
 import '../domain/repo/roster_repository.dart';
 import '../domain/service/student_overview_service.dart';
@@ -48,6 +49,18 @@ const _sizes = [12, 11, 13, 10];
 const _schools = ['示範國小', '示範實驗國小', '示範國中', '示範高中', ''];
 const _otherReasons = ['家庭活動', '看醫生', '補習', ''];
 
+/// 合成年級：依學校類型給小一～高三之一；沒填學校的同學也沒填年級。
+String? _demoGrade(String school, int n) {
+  final (first, count) = school.endsWith('國小')
+      ? (1, 6)
+      : school.endsWith('國中')
+          ? (7, 3)
+          : school.endsWith('高中')
+              ? (10, 3)
+              : (0, 0);
+  return count == 0 ? null : StudentGrade.label(first + n % count);
+}
+
 /// 0–999 的固定亂數；只用 2^53 以內的整數運算，Web 與原生結果相同。
 /// 不同 [salt] 以不同次數的乘法同餘產生，避免各欄位之間線性相關。
 int _roll(int a, int b, int salt) {
@@ -73,7 +86,9 @@ StudentOverviewDemo studentOverviewDemo({DateTime? today}) {
       final id = 'demo-${n.toString().padLeft(2, '0')}';
       students.add(StudentSummary(id, '示範同學${n.toString().padLeft(2, '0')}'));
       siteOf[id] = _sites[s].id;
-      profiles[id] = StudentProfileFacts(school: _schools[n % _schools.length]);
+      final school = _schools[n % _schools.length];
+      profiles[id] =
+          StudentProfileFacts(school: school, grade: _demoGrade(school, n));
       enrollments.add(Enrollment('${_sites[s].id}-$id',
           studentId: id,
           locationId: _sites[s].id,

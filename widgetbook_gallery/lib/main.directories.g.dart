@@ -284,6 +284,41 @@ final directories = <_widgetbook.WidgetbookNode>[
                 ],
               ),
               _widgetbook.WidgetbookComponent(
+                name: 'OverviewAiQueryBanner',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI query banner',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.aiBanner,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'OverviewAskBar',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Ask busy',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.askBusy,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Ask idle',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.askIdle,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Ask unavailable',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .askUnavailable,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Ask unsupported',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .askUnsupported,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
                 name: 'OverviewCellText',
                 useCases: [
                   _widgetbook.WidgetbookUseCase(
@@ -465,6 +500,11 @@ final directories = <_widgetbook.WidgetbookNode>[
                     builder: _widgetbook_gallery_usecases_student_overview
                         .reportFilteredEmpty,
                   ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Report from AI question',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .reportFromAi,
+                  ),
                 ],
               ),
               _widgetbook.WidgetbookComponent(
@@ -499,6 +539,11 @@ final directories = <_widgetbook.WidgetbookNode>[
                     name: 'Overview week',
                     builder: _widgetbook_gallery_usecases_student_overview
                         .overviewWeek,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Overview with AI ask',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .overviewAsk,
                   ),
                 ],
               ),

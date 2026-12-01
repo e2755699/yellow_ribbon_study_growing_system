@@ -67,12 +67,16 @@ class StudentOverviewReportView extends StatelessWidget {
       required this.onGrade,
       required this.onCategory,
       required this.onRefresh,
-      required this.onClearFilters});
+      required this.onClearFilters,
+      this.banner});
   final OverviewReportKind kind;
   final StudentOverviewState state;
   final ValueChanged<OverviewGranularity> onGranularity;
   final VoidCallback onPrevious, onNext, onRefresh, onClearFilters;
   final ValueChanged<String?> onSite, onSchool, onGrade, onCategory;
+
+  /// AI 問句帶入時的「AI 理解成」說明（`OverviewAiQueryBanner`，WEB-A3）。
+  final Widget? banner;
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +147,8 @@ class StudentOverviewReportView extends StatelessWidget {
               ].join(' · '),
               trailing:
                   OverviewUpdateStatus(state: state, onRefresh: onRefresh)),
+          if (banner != null)
+            Padding(padding: EdgeInsets.only(bottom: gap), child: banner),
           Padding(
             padding: EdgeInsets.only(bottom: gap),
             child: SystemPillSegment<String?>(
@@ -201,8 +207,8 @@ class _GradeField extends StatelessWidget {
         decoration: InputDecoration(
             labelText: '年級',
             prefixIcon: const Icon(Icons.stairs_outlined),
-            // 學生資料尚無年級欄位（FB-A8 新增中），停用並說明，不假裝可用。
-            helperText: available ? null : '年級欄位上線後可用'),
+            // 期間內的學生都沒填年級時停用並說明，不假裝可用。
+            helperText: available ? null : '學生資料尚未填年級'),
         disabledHint: const Text('全部年級'),
         items: [
           const DropdownMenuItem<String?>(value: null, child: Text('全部年級')),

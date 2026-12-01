@@ -286,7 +286,8 @@
         "Overview single site",
         "Overview loading",
         "Overview empty",
-        "Overview error"
+        "Overview error",
+        "Overview with AI ask"
       ]
     },
     {
@@ -297,7 +298,25 @@
         "Leave report",
         "Attention report",
         "Absence alert report year",
-        "Report filtered empty"
+        "Report filtered empty",
+        "Report from AI question"
+      ]
+    },
+    {
+      "name": "OverviewAskBar",
+      "source": "lib/main/components/overview/overview_ask_bar.dart",
+      "cases": [
+        "Ask idle",
+        "Ask busy",
+        "Ask unsupported",
+        "Ask unavailable"
+      ]
+    },
+    {
+      "name": "OverviewAiQueryBanner",
+      "source": "lib/main/components/overview/overview_ask_bar.dart",
+      "cases": [
+        "AI query banner"
       ]
     },
     {
