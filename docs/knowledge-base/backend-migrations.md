@@ -217,9 +217,24 @@
   - 名稱與資安研究者的 Firewreck 掃描專案相符，但那份報告沒寫帳號命名方式，所以來源只是推測。
   - 依 rules，這些帳號讀不到學生、出席、表現資料。專案沒有開存取紀錄，所以沒有 log 可以佐證。
 - **處理**：2026-12-01 使用者同意後，停用（不刪除）這 4 個帳號。讀回確認已停用，其他帳號沒有變動。
-- **待決定**：
-  - 兩個專案仍開著公開註冊。App 與後台都沒有註冊功能，帳號都在 Console 建立。
-  - 舊專案的 Storage 規則待收緊。2026-12-01 時 bucket 裡有 0 個檔案。
+- **待決定**：正式專案仍開著公開註冊。App 與後台都沒有註冊功能，帳號都在 Console 建立。
+
+## 舊專案 `test-o9g27r` 關閉（2026-12-01）
+
+- **決定**：使用者在 2026-12-01 確認舊專案已經廢棄，App Store 舊版本也沒有發布，指示直接關閉。
+- **關閉前的唯讀核對**：
+  - 正式 iOS／Android／Web 設定與後台都指向 `yellow-ribbon-growing-prod`。
+  - 舊專案在 2026-10-04 之後沒有任何 `updatedAt` 新寫入，各集合筆數都不超過正式專案。
+  - 舊專案仍開著帳單，上面有 4 個 Cloud Functions：FlutterFlow 推播 2 個、退役的 `rosterCommand`、TestFlight 舊 notifier。
+  - Storage 規則允許公開讀取、登入即可寫入，但預設 bucket 裡是空的。
+- **處理順序**：
+  1. 下載 `test-o9g27r-backups`（9 個檔案、約 500 KB，含 2026-10-03 搬遷前的 Firestore 匯出）到使用者 Mac 的 `~/Documents/yellow-ribbon-backups/`，逐檔核對 MD5。正式專案是 Spark，沒有 Storage 可以存放。
+  2. 刪除 GitHub secret `YR_CI_URL`／`YR_CI_TOKEN`，移除完成回報 workflow（見 `release-automation.md`）。
+  3. 2026-12-01 08:52（台灣時間）以專案擁有者呼叫 Resource Manager 刪除專案，狀態讀回為 `DELETE_REQUESTED`。正式專案仍是 `ACTIVE`。
+- **復原期限**：Google Cloud 保留 30 天，約 2026-12-31 前可以在 Console 復原，之後永久刪除，費用隨關閉停止。
+- **後續**：
+  - `.firebaserc` 的 default／dev 與 `YR_FIREBASE_ENV=dev`、`config/firebase/dev` 都還指向已關閉的專案。指令會直接失敗，不會誤寫正式專案。要開發環境時，另開乾淨的測試專案或使用模擬器。
+  - 上面的不明帳號、舊專案 Storage 開口隨專案關閉。
 
 ## 接續所需與驗收界線
 
