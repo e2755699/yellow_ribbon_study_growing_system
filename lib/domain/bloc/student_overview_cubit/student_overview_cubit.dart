@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../model/roster/roster_models.dart';
 import '../../model/roster/student_overview.dart';
+import '../../model/student/student_grade.dart';
 import '../../repo/roster_repository.dart';
 import '../../service/student_overview_service.dart';
 import '../../utils/subscription_failure.dart';
@@ -59,6 +60,8 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
       OverviewGranularity granularity = OverviewGranularity.week,
       OverviewPeriod? initialPeriod,
       String? initialSiteId,
+      String? initialSchool,
+      String? initialGrade,
       String? initialCategory,
       DateTime Function()? clock,
       this.interval = const Duration(minutes: 15)})
@@ -66,7 +69,7 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
         service = StudentOverviewService(repository, profiles: profiles),
         _initialSiteId = initialSiteId,
         super(_initial(granularity, clock ?? DateTime.now, initialCategory,
-            initialPeriod));
+            initialPeriod, initialSchool, initialGrade));
 
   final RosterRepository repository;
   final StudentOverviewService service;
@@ -85,15 +88,27 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
   int _request = 0;
   bool _paused = false;
 
-  /// [period] 由首頁帶入明細頁，讓明細沿用首頁正在看的那一期。
-  static StudentOverviewState _initial(OverviewGranularity g,
-      DateTime Function() clock, String? category, OverviewPeriod? period) {
+  /// [period] 由首頁帶入明細頁，讓明細沿用首頁正在看的那一期；
+  /// 學校、年級、分類由 AI 問句（WEB-A3）帶入，之後照常可改。
+  static StudentOverviewState _initial(
+      OverviewGranularity g,
+      DateTime Function() clock,
+      String? category,
+      OverviewPeriod? period,
+      String? school,
+      String? grade) {
     final today = BusinessDate.today(clock()).calendar;
     return StudentOverviewState(
         period: period ?? OverviewPeriod(g, today),
         today: today,
+        school: school,
+        grade: grade,
         category: category);
   }
+
+  /// 最近一次抓到的學生姓名；AI 問句送出前用來在本機遮蔽姓名（WEB-A3）。
+  Iterable<String> get studentNames =>
+      _snapshot?.names.values ?? const <String>[];
 
   void _emit(StudentOverviewState next) {
     if (!isClosed) emit(next);
@@ -186,7 +201,8 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
     try {
       final snapshot = await service.fetch(
           sites: sites,
-          from: compare ? period.previous.from : period.from,
+          // 含缺勤警報回看：跨週／跨月仍在持續的連續缺勤也要算進來。
+          from: StudentOverviewService.fetchStart(period, compare: compare),
           to: period.to,
           knownProfiles: reloadProfiles ? null : _profiles,
           clock: _clock);
@@ -232,7 +248,7 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
       for (final id in ids)
         if (snapshot.profiles[id]?.grade case final grade?) grade
     }.toList()
-      ..sort();
+      ..sort((a, b) => _gradeOrder(a).compareTo(_gradeOrder(b)));
     _emit(_copy(
         overview: () => overview,
         loading: false,
@@ -242,6 +258,12 @@ class StudentOverviewCubit extends Cubit<StudentOverviewState> {
         schools: snapshot.profilesFailed ? const [] : schools,
         grades: grades,
         schoolsUnavailable: snapshot.profilesFailed));
+  }
+
+  /// 年級依小一～高三排序；其他文字（例如「請更新年級」）排最後。
+  static int _gradeOrder(String grade) {
+    final index = StudentGrade.labels.indexOf(grade);
+    return index < 0 ? StudentGrade.labels.length : index;
   }
 
   void _fail(Object error) {

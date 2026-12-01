@@ -1,11 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get_it/get_it.dart';
 import 'admin/download_pdf.dart';
+import 'admin/gemini_report_query_interpreter.dart';
 import 'admin/student_overview_demo.dart';
 import 'admin/students_repo_profile_directory.dart';
 import 'backend/firebase/firebase_config.dart';
@@ -16,7 +18,9 @@ import 'design_system/presentation/components/system_page.dart';
 import 'design_system/presentation/system_theme.dart';
 import 'design_system/presentation/system_theme_scope.dart';
 import 'domain/bloc/monthly_attendance_cubit/monthly_attendance_cubit.dart';
+import 'domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'domain/bloc/student_overview_cubit/student_overview_cubit.dart';
+import 'domain/model/roster/report_query.dart';
 import 'domain/model/roster/student_overview.dart';
 import 'domain/repo/firebase_roster_repository.dart';
 import 'domain/repo/memory_roster_repository.dart';
@@ -24,6 +28,7 @@ import 'domain/repo/roster_repository.dart';
 import 'domain/repo/students_repo.dart';
 import 'domain/service/monthly_attendance_pdf.dart';
 import 'domain/service/student_overview_service.dart';
+import 'main/components/overview/overview_ask_bar.dart';
 import 'main/components/overview/overview_controls.dart';
 import 'main/components/overview/student_overview_report_view.dart';
 import 'main/components/overview/student_overview_view.dart';
@@ -150,6 +155,14 @@ class _AdminHomeState extends State<_AdminHome> {
       StudentsRepoProfileDirectory(StudentsRepo(roster: _repository));
   AdminSection _section = AdminSection.overview;
 
+  /// 「用一句話找報表」（WEB-A3）：Firebase AI Logic，示範模式也只送問題文字。
+  late final ReportQueryInterpreter _interpreter = GeminiReportQueryInterpreter(
+      apiKey: Firebase.app().options.apiKey,
+      projectId: Firebase.app().options.projectId,
+      idToken: widget.demo
+          ? null
+          : () async => FirebaseAuth.instance.currentUser?.getIdToken());
+
   /// 明細頁開著時首頁維持暫停，分頁回到前景也不恢復，避免背景重複讀取。
   bool _reportOpen = false;
 
@@ -179,8 +192,9 @@ class _AdminHomeState extends State<_AdminHome> {
         setState(() => _section = section);
       });
 
-  Future<void> _openReport(
-      BuildContext context, OverviewReportKind kind) async {
+  /// [query] 來自 AI 問句時，明細頁改用 AI 帶入的期間與篩選，並顯示「AI 理解成」。
+  Future<void> _openReport(BuildContext context, OverviewReportKind kind,
+      {ReportQuery? query}) async {
     final overview = context.read<StudentOverviewCubit>();
     overview.pause();
     setState(() => _reportOpen = true);
@@ -189,43 +203,84 @@ class _AdminHomeState extends State<_AdminHome> {
             kind: kind,
             repository: _repository,
             profiles: _profiles,
-            period: overview.state.period,
-            siteId: overview.state.siteId)));
+            period: query?.period ?? overview.state.period,
+            siteId: query == null ? overview.state.siteId : query.siteId,
+            query: query,
+            queryLabels: query?.labels(overview.state.sites))));
     if (!mounted) return;
     setState(() => _reportOpen = false);
     overview.reenter();
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-      create: (_) => StudentOverviewCubit(_repository,
-          profiles: _profiles,
-          compare: true,
-          granularity: OverviewGranularity.month)
-        ..start(),
-      child: _OverviewLifecycle(
-          active: _section == AdminSection.overview && !_reportOpen,
-          child: SystemThemeScope(
-              builder: (context) => SystemPage(
-                  title: '黃絲帶管理後台',
-                  scaffoldKey: _scaffold,
-                  showBackButton: false,
-                  child: _section == AdminSection.overview
-                      ? BlocBuilder<StudentOverviewCubit, StudentOverviewState>(
-                          builder: (context, state) {
-                          final cubit = context.read<StudentOverviewCubit>();
-                          return StudentOverviewView(
-                              state: state,
-                              navigation: _navigation(context),
-                              onGranularity: cubit.selectGranularity,
-                              onPrevious: cubit.previousPeriod,
-                              onNext: cubit.nextPeriod,
-                              onSite: cubit.selectSite,
-                              onRefresh: cubit.refresh,
-                              onOpenReport: (kind) =>
-                                  _openReport(context, kind));
-                        })
-                      : _monthlyReport(context)))));
+  Widget build(BuildContext context) => MultiBlocProvider(
+          providers: [
+            BlocProvider(
+                create: (_) => StudentOverviewCubit(_repository,
+                    profiles: _profiles,
+                    compare: true,
+                    granularity: OverviewGranularity.month)
+                  ..start()),
+            BlocProvider(create: (_) => ReportAskCubit(_interpreter)),
+          ],
+          child: _OverviewLifecycle(
+              active: _section == AdminSection.overview && !_reportOpen,
+              child: SystemThemeScope(
+                  builder: (context) => SystemPage(
+                      title: '黃絲帶管理後台',
+                      scaffoldKey: _scaffold,
+                      showBackButton: false,
+                      child: _section == AdminSection.overview
+                          ? BlocBuilder<StudentOverviewCubit,
+                              StudentOverviewState>(builder: (context, state) {
+                              final cubit =
+                                  context.read<StudentOverviewCubit>();
+                              return StudentOverviewView(
+                                  state: state,
+                                  navigation: _navigation(context),
+                                  onGranularity: cubit.selectGranularity,
+                                  onPrevious: cubit.previousPeriod,
+                                  onNext: cubit.nextPeriod,
+                                  onSite: cubit.selectSite,
+                                  onRefresh: cubit.refresh,
+                                  onOpenReport: (kind) =>
+                                      _openReport(context, kind),
+                                  ask: _askBar(context, state));
+                            })
+                          : _monthlyReport(context)))));
+
+  /// AI 翻好就直接開對應的明細頁；做不到或失敗時留在首頁顯示說明。
+  Widget _askBar(BuildContext context, StudentOverviewState overview) =>
+      BlocConsumer<ReportAskCubit, ReportAskState>(
+          listenWhen: (previous, current) =>
+              current.status == ReportAskStatus.ready &&
+              previous.status != ReportAskStatus.ready,
+          listener: (context, state) {
+            final query = state.query!;
+            context.read<ReportAskCubit>().opened();
+            _openReport(
+                context, OverviewReportKind.values.byName(query.kind.name),
+                query: query);
+          },
+          builder: (context, state) {
+            final ask = context.read<ReportAskCubit>();
+            return OverviewAskBar(
+                busy: state.asking,
+                message: state.message,
+                messageTone:
+                    state.status == ReportAskStatus.failed ? 'warning' : 'info',
+                onDismissMessage: ask.dismiss,
+                onAsk: (question) => ask.ask(
+                    question,
+                    ReportQueryContext(
+                        today: overview.today,
+                        sites: overview.sites,
+                        schools: overview.schools,
+                        grades: overview.grades,
+                        studentNames: context
+                            .read<StudentOverviewCubit>()
+                            .studentNames)));
+          });
 
   Widget _monthlyReport(BuildContext context) => BlocProvider(
       create: (_) => MonthlyAttendanceCubit(_repository)..start(),
@@ -293,7 +348,9 @@ class _OverviewReportPage extends StatefulWidget {
       required this.repository,
       required this.profiles,
       required this.period,
-      required this.siteId});
+      required this.siteId,
+      this.query,
+      this.queryLabels});
   final OverviewReportKind kind;
   final RosterRepository repository;
   final StudentProfileDirectory profiles;
@@ -301,18 +358,26 @@ class _OverviewReportPage extends StatefulWidget {
   /// 首頁正在看的期間；明細頁從這一期開始。
   final OverviewPeriod period;
   final String? siteId;
+
+  /// AI 問句帶入的查詢（WEB-A3）；一般「查看報表」為 null。
+  final ReportQuery? query;
+  final List<String>? queryLabels;
   @override
   State<_OverviewReportPage> createState() => _OverviewReportPageState();
 }
 
 class _OverviewReportPageState extends State<_OverviewReportPage> {
   final _scaffold = GlobalKey<ScaffoldState>();
+  late bool _showQuery = widget.query != null;
   @override
   Widget build(BuildContext context) => BlocProvider(
       create: (_) => StudentOverviewCubit(widget.repository,
           profiles: widget.profiles,
           initialPeriod: widget.period,
-          initialSiteId: widget.siteId)
+          initialSiteId: widget.siteId,
+          initialSchool: widget.query?.school,
+          initialGrade: widget.query?.grade,
+          initialCategory: widget.query?.category)
         ..start(),
       child: _OverviewLifecycle(
           active: true,
@@ -341,6 +406,13 @@ class _OverviewReportPageState extends State<_OverviewReportPage> {
                           cubit.selectSchool(null);
                           cubit.selectGrade(null);
                           cubit.selectCategory(null);
-                        });
+                        },
+                        banner: _showQuery
+                            ? OverviewAiQueryBanner(
+                                question: widget.query!.question,
+                                labels: widget.queryLabels ?? const [],
+                                onDismiss: () =>
+                                    setState(() => _showQuery = false))
+                            : null);
                   })))));
 }

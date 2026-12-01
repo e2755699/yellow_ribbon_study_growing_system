@@ -23,7 +23,8 @@ class StudentOverviewView extends StatelessWidget {
       required this.onSite,
       required this.onRefresh,
       required this.onOpenReport,
-      this.navigation});
+      this.navigation,
+      this.ask});
   final StudentOverviewState state;
   final ValueChanged<OverviewGranularity> onGranularity;
   final VoidCallback onPrevious, onNext, onRefresh;
@@ -32,6 +33,9 @@ class StudentOverviewView extends StatelessWidget {
 
   /// 後台共同導覽列（[AdminNavigationBar]）。
   final Widget? navigation;
+
+  /// 「用一句話找報表」輸入列（`OverviewAskBar`，WEB-A3），放在摘要數字上方。
+  final Widget? ask;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +92,8 @@ class StudentOverviewView extends StatelessWidget {
               label: _scopeLine(state),
               trailing:
                   OverviewUpdateStatus(state: state, onRefresh: onRefresh)),
+          if (ask != null)
+            Padding(padding: EdgeInsets.only(bottom: gap), child: ask),
           body,
         ]),
       ),

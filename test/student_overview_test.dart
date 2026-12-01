@@ -10,13 +10,16 @@ import 'package:yellow_ribbon_study_growing_system/admin/student_overview_demo.d
 import 'package:yellow_ribbon_study_growing_system/design_system/domain/theme_defaults.dart';
 import 'package:yellow_ribbon_study_growing_system/design_system/presentation/system_theme.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/monthly_attendance_cubit/monthly_attendance_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_overview_cubit/student_overview_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/roster/report_query.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/roster_models.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/student_overview.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/repo/memory_roster_repository.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/repo/roster_repository.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/monthly_attendance_service.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/student_overview_service.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_ask_bar.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_controls.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/student_overview_report_view.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/student_overview_view.dart';
@@ -225,6 +228,38 @@ void main() {
       expect(a.ongoing, isFalse);
       expect(a.first, d(5));
       expect(a.last, d(9));
+    });
+
+    test('缺勤警報跨期間：期間開始前就開始、仍持續的連續缺勤要算進本期', () {
+      final week =
+          OverviewPeriod(OverviewGranularity.week, DateTime(2026, 11, 30));
+      final data = snap([
+        // a：11/26、27、30、12/1 連續缺勤，跨過本週（11/30 起）→ 持續中 4 次
+        att('a', d(25), 'attend'),
+        att('a', d(26), 'absent'),
+        att('a', d(27), 'absent'),
+        att('a', d(30), 'absent'),
+        att('a', d(1, 12), 'absent'),
+        // b：上週連缺 3 次後本週回來上課 → 不在本週警報
+        att('b', d(24), 'absent'),
+        att('b', d(25), 'absent'),
+        att('b', d(26), 'absent'),
+        att('b', d(30), 'attend'),
+      ]);
+      final o = StudentOverviewService.build(data, period: week);
+      expect(o.alerts.map((a) => a.student.id), ['a']);
+      final a = o.alerts.single;
+      expect(a.streak, 4);
+      expect(a.ongoing, isTrue);
+      expect(a.first, d(26));
+      expect(a.last, d(1, 12));
+      // 出缺勤統計仍只算本週
+      expect(o.total.total, 3);
+      // 讀取範圍要往前回看，警報才拿得到期間開始前的紀錄
+      expect(
+          StudentOverviewService.fetchStart(week), BusinessDate('2026-10-30'));
+      expect(StudentOverviewService.fetchStart(month, compare: true),
+          BusinessDate('2026-10-01'));
     });
 
     test('上一期只比到相同天數，期間已過完時比整期', () {
@@ -492,7 +527,9 @@ void main() {
               outlinedButtonTheme: OutlinedButtonThemeData(
                   style: font(theme.outlinedButtonTheme.style)),
               elevatedButtonTheme: ElevatedButtonThemeData(
-                  style: font(theme.elevatedButtonTheme.style))),
+                  style: font(theme.elevatedButtonTheme.style)),
+              filledButtonTheme: FilledButtonThemeData(
+                  style: font(theme.filledButtonTheme.style))),
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -542,9 +579,10 @@ void main() {
         onExit: () {});
 
     StudentOverviewView home(StudentOverviewState state,
-            {List<Object?>? opened, List<String?>? sites}) =>
+            {List<Object?>? opened, List<String?>? sites, Widget? ask}) =>
         StudentOverviewView(
             state: state,
+            ask: ask,
             navigation: navigation(AdminSection.overview),
             onGranularity: (_) {},
             onPrevious: () {},
@@ -581,6 +619,98 @@ void main() {
           await capture(tester, boundary,
               'after-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}');
         }
+      }
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    testWidgets('AI 問句（WEB-A3）：首頁問句列、說明訊息、明細頁 AI 理解成，三尺寸明暗並存截圖',
+        (tester) async {
+      await loadFonts(tester);
+      final state = stateFor(month);
+      final query = ReportQuery(
+          question: '東區上個月請病假的學生',
+          kind: ReportQueryKind.attendance,
+          period: month,
+          siteId: 'demo-east',
+          category: 'sick');
+      Future<void> shot(Widget page, String name, Size size,
+          {bool dark = false}) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        final boundary = GlobalKey();
+        await tester.pumpWidget(host(page, dark: dark, boundary: boundary));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$name $size');
+        await fitToContent(tester, size.width, size.height);
+        expect(tester.takeException(), isNull, reason: '$name $size fit');
+        await capture(tester, boundary,
+            'ai-$name-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}');
+      }
+
+      for (final dark in [false, true]) {
+        for (final size in const [
+          Size(1194, 834),
+          Size(834, 1194),
+          Size(507, 768)
+        ]) {
+          await shot(home(state), 'before', size, dark: dark);
+          await shot(
+              home(state, ask: OverviewAskBar(onAsk: (_) {})), 'home', size,
+              dark: dark);
+          expect(find.text('用一句話找報表'), findsOneWidget);
+          await shot(
+              StudentOverviewReportView(
+                  kind: OverviewReportKind.attendance,
+                  state: stateFor(month,
+                      compare: false, siteId: 'demo-east', category: 'sick'),
+                  onGranularity: (_) {},
+                  onPrevious: () {},
+                  onNext: () {},
+                  onSite: (_) {},
+                  onSchool: (_) {},
+                  onGrade: (_) {},
+                  onCategory: (_) {},
+                  onRefresh: () {},
+                  onClearFilters: () {},
+                  banner: OverviewAiQueryBanner(
+                      question: query.question,
+                      labels: query.labels(demo.sites),
+                      onDismiss: () {})),
+              'report',
+              size,
+              dark: dark);
+          expect(find.text('「東區上個月請病假的學生」'), findsOneWidget);
+        }
+      }
+      for (final (name, bar) in [
+        (
+          'busy',
+          OverviewAskBar(onAsk: (_) {}, busy: true, initialText: '今年誰最需要關注')
+        ),
+        (
+          'unsupported',
+          OverviewAskBar(
+              onAsk: (_) {},
+              initialText: '誰數學最好',
+              message: '報表沒有成績資料，可以改問「這個月誰的出席率最低」。',
+              onDismissMessage: () {})
+        ),
+        (
+          'unavailable',
+          OverviewAskBar(
+              onAsk: (_) {},
+              initialText: '東區上個月請病假的學生',
+              message: ReportAskCubit.unavailableMessage,
+              messageTone: 'warning',
+              onDismissMessage: () {})
+        ),
+      ]) {
+        // 單獨元件沒有捲動容器；進度圈會一直轉，截圖時停住動畫。
+        final page = TickerMode(
+            enabled: false, child: SingleChildScrollView(child: bar));
+        await shot(page, name, const Size(1194, 834));
+        await shot(page, name, const Size(507, 768));
       }
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
@@ -700,7 +830,7 @@ void main() {
           expect(tester.takeException(), isNull, reason: '$kind $size');
           await fitToContent(tester, size.width, size.height);
           expect(find.text(kind.title), findsOneWidget);
-          expect(find.text('年級欄位上線後可用'), findsOneWidget);
+          expect(find.text('學生資料尚未填年級'), findsOneWidget);
           await capture(tester, boundary,
               'report-${kind.name}-light-${size.width.toInt()}x${size.height.toInt()}');
         }
