@@ -127,6 +127,19 @@ service cloud.firestore {
       return t is list && t.size()<=30 && (t.size()==0 || (joined.split(separator)==encoded && joined.replace('[\\x{10000}-\\x{10FFFF}]','xx').matches('(?s)^.{0,80}(A{80}B.{0,80}){0,30}$')));
     }
     function score(v,o,k) { return v.get(k,null)==o.get(k,null) || v.get(k,null) == null || (v[k] is int && v[k]>=1 && v[k]<=5); }
+    // FB-A12 (#66): homework completion and the four 1-5 ratings; none of them has legacy values to keep.
+    function performanceItems(v) {
+      return v.get('homeworkStatus',null) in [null,'allDone','notDone','notBrought','noHomework']
+        && v.get('learningAttitudeRating',null) in [null,1,2,3,4,5]
+        && v.get('emotionRating',null) in [null,1,2,3,4,5]
+        && v.get('interactionRating',null) in [null,1,2,3,4,5]
+        && v.get('participationRating',null) in [null,1,2,3,4,5];
+    }
+    // Retired in FB-A5/FB-A12 but still written by old app versions; unchanged legacy values stay accepted.
+    function retiredScores(v,o) {
+      return score(v,o,'classPerformanceRating') && score(v,o,'mathPerformanceRating') && score(v,o,'chinesePerformanceRating')
+        && score(v,o,'englishPerformanceRating') && score(v,o,'socialPerformanceRating');
+    }
     function values(d,old,kind) {
       let v=d.values;
       let o=old.get('values',{});
@@ -136,15 +149,14 @@ service cloud.firestore {
           && (v.get('status',null)==o.get('status',null) || v.get('status',null) in [null,'attend','absent','leave','late','earlyLeave','busAbsent'])
           && (v.get('leaveReason',null)==o.get('leaveReason',null) || (v.leaveReason is string && v.leaveReason.size()<=4000))
           && (!(c.hasAny(['status','leaveReason'])) || v.get('status',null)=='leave' || v.get('leaveReason','')==''))
-        : (c.hasOnly(["performanceRating","remarks","excellentCharacters","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
+        : (c.hasOnly(["performanceRating","remarks","excellentCharacters","homeworkStatus","learningAttitudeRating","emotionRating","interactionRating","participationRating","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
           && (v.get('performanceRating',null)==o.get('performanceRating',null) || v.get('performanceRating',null) in [null,'excellent','good','average','poor','terrible'])
           && (v.get('remarks',null)==o.get('remarks',null) || (v.remarks is string && v.remarks.size()<=4000))
           && (v.get('excellentCharacters',null)==o.get('excellentCharacters',null) || tags(v.excellentCharacters))
-          && score(v,o,'classPerformanceRating')
-          && score(v,o,'mathPerformanceRating')
-          && score(v,o,'chinesePerformanceRating')
-          && score(v,o,'englishPerformanceRating')
-          && score(v,o,'socialPerformanceRating')));
+          // FB-A12 (#66): each record must stay under the 1000-expression limit inside a 30-record batch,
+          // so the new items use cheap list checks and the retired scores are only checked when changed.
+          && (!c.hasAny(['homeworkStatus','learningAttitudeRating','emotionRating','interactionRating','participationRating']) || performanceItems(v))
+          && (!c.hasAny(['classPerformanceRating','mathPerformanceRating','chinesePerformanceRating','englishPerformanceRating','socialPerformanceRating']) || retiredScores(v,o))));
     }
     function daily(d,old,id,kind) {
       return enabled() && inSite(d.locationId) && dateKey(d.dateKey) && d.dateKey<=today()
@@ -154,7 +166,7 @@ service cloud.firestore {
         && d.schemaVersion==2 && d.revision is int && d.revision==old.get('revision',0)+1
         && d.nameSnapshot is string && d.nameSnapshot.size()<=120
         && d.provenance in ['confirmed','partiallyConfirmed','legacyUnverified']
-        && d.confirmedFields is list && d.confirmedFields.hasOnly(kind=='attendance'?['status','leaveReason']:["performanceRating","remarks","excellentCharacters","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
+        && d.confirmedFields is list && d.confirmedFields.hasOnly(kind=='attendance'?['status','leaveReason']:["performanceRating","remarks","excellentCharacters","homeworkStatus","learningAttitudeRating","emotionRating","interactionRating","participationRating","classPerformanceRating","mathPerformanceRating","chinesePerformanceRating","englishPerformanceRating","socialPerformanceRating"])
         && actor(d) && fresh(d.lastOperationId,d.locationId)
         && ((manager() && old.size()>0 && d.get('correctionReason','') is string && d.get('correctionReason','').size()>=3 && d.correctionReason.size()<=4000)
           || membership(d.locationId,d.enrollmentId,d.studentId,d.dateKey))

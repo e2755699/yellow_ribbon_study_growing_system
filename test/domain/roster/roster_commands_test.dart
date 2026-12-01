@@ -171,6 +171,59 @@ void main() {
     expect(jsonEncode(store.data), before);
     expect(store.commits, 0);
   });
+  test('FB-A12 items save and can be cleared', () async {
+    const items = {
+      'homeworkStatus': 'notBrought',
+      'learningAttitudeRating': 4,
+      'emotionRating': 5,
+      'interactionRating': 1,
+      'participationRating': 3,
+    };
+    await commands.execute('t', request('items', patch: items));
+    final values = store.data[record(0)]!['values'] as Map;
+    for (final entry in items.entries) {
+      expect(values[entry.key], entry.value, reason: entry.key);
+    }
+    expect(store.data[record(0)]!['confirmedFields'],
+        containsAll(items.keys.toList()));
+    await commands.execute(
+        't',
+        request('clear', patch: {
+          for (final key in items.keys) key: null,
+        }));
+    final cleared = store.data[record(0)]!['values'] as Map;
+    for (final key in items.keys) {
+      expect(cleared[key], isNull, reason: key);
+    }
+  });
+  for (final bad in [
+    {'homeworkStatus': 'lost'},
+    {'homeworkStatus': 1},
+    {'learningAttitudeRating': 0},
+    {'emotionRating': 6},
+    {'interactionRating': '4'},
+    {'participationRating': 2.5},
+  ]) {
+    test('FB-A12 rejects $bad before a write', () async {
+      final input = request('bad-item');
+      (input['records'] as List).last['patch'] = bad;
+      final before = jsonEncode(store.data);
+      await expectLater(
+          commands.execute('t', input), throwsA(isA<RosterCommandFailure>()));
+      expect(jsonEncode(store.data), before);
+    });
+  }
+  test('confirming a performance row covers the FB-A12 items', () {
+    expect(
+        RosterCommands.performanceFields,
+        containsAll([
+          'homeworkStatus',
+          'learningAttitudeRating',
+          'emotionRating',
+          'interactionRating',
+          'participationRating'
+        ]));
+  });
   test(
       'Chinese maximum payload fits 30; oversized 100-row receipt rejects whole transaction',
       () async {
@@ -802,7 +855,9 @@ void main() {
           'remarks': 'r' * 4000,
           'excellentCharacters':
               List.generate(30, (i) => '$i'.padRight(80, 'x')),
-          for (final f in RosterCommands.ratingFields) f: 5
+          // 新版 App 的最大寫入：FB-A12 的項目全填，不會動到已停用的四科。
+          'homeworkStatus': 'notBrought',
+          for (final f in RosterCommands.activeRatingFields) f: 5
         }));
     await run('t', request('trace_notes', patch: {'remarks': 'second'}));
     await run('t', {

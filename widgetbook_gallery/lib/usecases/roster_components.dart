@@ -38,7 +38,9 @@ Widget _performance(
     {bool disabled = false, bool assessed = false, bool long = false}) {
   var values = <String, dynamic>{
     if (assessed) 'performanceRating': 'excellent',
-    if (assessed) 'mathPerformanceRating': 5,
+    if (assessed) 'homeworkStatus': 'allDone',
+    if (assessed) 'learningAttitudeRating': 4,
+    if (assessed) 'emotionRating': 5,
     if (long) 'remarks': '合成的長評語，練習仔細描述孩子的學習過程。' * 12
   };
   return _surface((context) => StatefulBuilder(
@@ -239,7 +241,8 @@ StudentHistory historyFixture() => StudentHistory(
           values: {
             'performanceRating': 'good',
             'remarks': '合成評語',
-            'mathPerformanceRating': 5
+            'homeworkStatus': 'notBrought',
+            'learningAttitudeRating': 4
           })
     ],
     statistics: const AttendanceStatistics(12, 10, 8),

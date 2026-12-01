@@ -5,7 +5,7 @@ import 'package:yellow_ribbon_study_growing_system/design_system/presentation/sy
 import 'package:yellow_ribbon_study_growing_system/domain/enum/performance_rating.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/roster/performance_record_card.dart';
 
-/// FB-A5 (#36)：每日表現不再顯示「上課表現」，既有分數保留。
+/// FB-A5 (#36)：每日表現不再顯示「上課表現」；FB-A12 (#66) 四科也不再顯示。既有分數保留。
 void main() {
   Future<void> pumpCard(
       WidgetTester tester, Map<String, dynamic> values) async {
@@ -20,11 +20,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('class performance is hidden, subjects stay', (tester) async {
+  testWidgets('class performance and the four subjects are hidden',
+      (tester) async {
     await pumpCard(tester, {});
-    expect(find.text('上課表現'), findsNothing);
-    for (final subject in ['數學', '國文', '英文', '社會']) {
-      expect(find.text(subject), findsOneWidget, reason: subject);
+    for (final retired in ['上課表現', '數學', '國文', '英文', '社會']) {
+      expect(find.text(retired), findsNothing, reason: retired);
     }
     expect(find.text('整體表現'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -44,8 +44,14 @@ void main() {
     expect(values['classPerformanceRating'], 4);
   });
 
-  test('class performance is the only retired metric', () {
-    expect(PerformanceRecordCard.retiredMetrics, {'classPerformanceRating'});
+  test('class performance and the four subjects are retired', () {
+    expect(PerformanceRecordCard.retiredMetrics, {
+      'classPerformanceRating',
+      'mathPerformanceRating',
+      'chinesePerformanceRating',
+      'englishPerformanceRating',
+      'socialPerformanceRating',
+    });
     // 標籤仍保留，核對修改的對話框與歷史舊資料還用得到。
     expect(PerformanceRecordCard.metrics['classPerformanceRating'], '上課表現');
   });
