@@ -1,6 +1,6 @@
 # 後台學生概況 dashboard（WEB-A2）
 
-最後核對：2026-11-30。需求、決定與驗收證據見 [working doc](../testing/2026-11-30-admin-student-dashboard.md) 與 [issue #53](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/53)。本篇只記錄已確認的規則與目前實作；PR 未合併、未部署前，線上後台仍是月出席報表首頁。
+最後核對：2026-11-30。需求、決定與驗收證據見 [working doc](../testing/2026-11-30-admin-student-dashboard.md) 與 [issue #53](https://github.com/e2755699/yellow_ribbon_study_growing_system/issues/53)。本篇只記錄已確認的規則與目前實作。2026-12-01 已從 master `655abe6`（含 PR #30、#55、#56）部署到 Hosting `yellow-ribbon-growing-admin`，線上登入後首頁即學生概況。
 
 ## 使用者確認的需求（2026-11-30）
 
@@ -34,5 +34,11 @@
 
 - 年級篩選：學生資料尚無年級欄位，FB-A8 合併後要把 `StudentDetail` 的年級接到 `StudentsRepoProfileDirectory`；目前顯示停用並說明。
 - 「本學期」期間：等 FB-A10 開學日。
-- 依賴 PR #30（月報後台）先合併；Hosting 部署須使用者同意。正式帳號、真實資料與 iPad Safari 尚未驗收。
+- PR #30、#55 已合併並部署（2026-12-01）。正式帳號、真實資料與 iPad Safari 尚未驗收。
+- 已知問題（2026-12-01 線上示範發現）：缺勤警報只計算所選週／月內的紀錄，跨期間仍在持續的連續缺勤在新的一週或一個月開始時會歸零（例：示範同學03 連 4 個上課日缺勤，12/1 的週與月檢視都不顯示）。待使用者決定是否修正。
 - 月出席報表維持原本的即時訂閱，未改成 15 分鐘更新。
+
+## 部署方式
+
+- Windows：`tool/deploy_admin_site.ps1 -FirebaseAccount <具有專案權限的帳號>`（先 build 再只部署 Hosting）。
+- Mac（沒有 PowerShell）：2026-12-01 以 bash 依 `tool/build_admin_site.ps1` 相同旗標與後處理建置 `build/admin-web`，再用本機 `~/.local/opt/firebase-tools`（Node 22）執行 `firebase deploy --only hosting --config firebase.admin.json --project yellow-ribbon-growing-prod --non-interactive`。CLI 需先由使用者 `firebase login`。只部署 Hosting，不含 Rules／Functions。

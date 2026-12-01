@@ -5,7 +5,7 @@
 
 ## 🚀 接續備忘（下次打開先看這）
 
-- **上次停在**：2026-11-30 需求 D1～D11 已定，issue #53 已建，第一版（demo）實作完成並開 PR，待使用者 review。
+- **上次停在**：2026-12-01 PR #30、#55、#56 已合併並部署 Hosting（master `655abe6`）；線上示範發現缺勤警報不跨期間（見知識庫「已知問題」），待使用者決定。
 - **實測**：根目錄 287 項、Widgetbook 104 項測試通過；新程式 analyze 0 issue；本機 Web（`?demo=1`）手動走過 W1～W5（週月切換、上一期、出席明細依病假與年篩選、返回首頁重抓、切月報再切回）。手動時發現「明細頁沒沿用首頁期間」已修並補測試。
 - **使用者後續指示**：「dashboard你先自己依你的想法做第一版比較像讓客人看的demo…資訊架構就用那方式呈現」（指常見網站分析後台的 dashboard；依 design guideline，文件與程式不寫該產品名稱）。因此 D6、D7 採預設，不再逐題詢問，交付時列為待確認；使用者於 2026-11-30 review 時回覆「照現在這樣」，D3／D6／D7 均已確認。
 - **分支**：`feat/admin-student-dashboard`，從 `origin/codex/monthly-attendance-admin`（PR #30）切出，再合併 `origin/master`（含 FB-A0～A5）。不推到 Codex 的分支。
@@ -105,3 +105,5 @@ StudentOverviewCubit ─ 訂閱 watchAccess／watchSites
 - 2026-11-30：使用者指示「先自己做第一版、給客人看的 demo、資訊架構參考網站分析後台」，停止逐題詢問；D6／D7 採預設並列入待確認。建 issue #53，完成第一版實作。
 - 2026-11-30：使用者確認後台在 Firebase Hosting（`yellow-ribbon-growing-prod` 的 `yellow-ribbon-growing-admin` site），客戶在要後台；HTTP 200 已核對，正式帳號登入仍未驗收。
 - 2026-11-30：使用者確認交付時列出的三項預設（D6 其他請假、D7 校車缺席算無故缺勤、D3 地區＝據點）「照現在這樣」，程式不需修改。
+- 2026-11-30：使用者指示「都直接合併吧」：合併最新 master（FB-A8／FB-A10）後 325／Widgetbook 104 項通過，合併 PR #30、#55；登入頁文字修正 PR #56 合併。
+- 2026-12-01：使用者同意部署：自 master `655abe6` 建置並部署 `yellow-ribbon-growing-admin`；線上登入頁與示範首頁核對正常。發現缺勤警報只算期間內紀錄，跨週／月的持續缺勤會歸零。
