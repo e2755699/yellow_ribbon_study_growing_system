@@ -10,15 +10,18 @@ import 'package:yellow_ribbon_study_growing_system/admin/student_overview_demo.d
 import 'package:yellow_ribbon_study_growing_system/design_system/domain/theme_defaults.dart';
 import 'package:yellow_ribbon_study_growing_system/design_system/presentation/system_theme.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/monthly_attendance_cubit/monthly_attendance_cubit.dart';
-import 'package:yellow_ribbon_study_growing_system/domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_overview_cubit/student_overview_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/roster/ai_report.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/report_query.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/service/overview_report_source.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/roster_models.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/student_overview.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/repo/memory_roster_repository.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/repo/roster_repository.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/monthly_attendance_service.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/student_overview_service.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/ai_report_blocks.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/ai_report_view.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_ask_bar.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_controls.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/student_overview_report_view.dart';
@@ -701,7 +704,7 @@ void main() {
           OverviewAskBar(
               onAsk: (_) {},
               initialText: '東區上個月請病假的學生',
-              message: ReportAskCubit.unavailableMessage,
+              message: OverviewAskBar.unavailableMessage,
               messageTone: 'warning',
               onDismissMessage: () {})
         ),
@@ -714,6 +717,94 @@ void main() {
       }
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
+    });
+
+    testWidgets('AI 報表（WEB-A4）：AI 組的報表頁三尺寸明暗並存截圖', (tester) async {
+      await loadFonts(tester);
+      final repository = demo.repository();
+      final source = OverviewReportSource(
+          service: StudentOverviewService(repository,
+              profiles: demo.profileDirectory),
+          sites: demo.sites,
+          clock: () => DateTime(2026, 11, 30, 9));
+      final queryContext =
+          ReportQueryContext(today: DateTime(2026, 11, 30), sites: demo.sites);
+      const period = {'granularity': 'month', 'anchorDate': '2026-11-01'};
+      AiReportBlockView view(
+              AiReportBlockType type, Map<String, Object?> props) =>
+          AiReportBlockView(
+              block: AiReportBlock.fromProps(type, props, queryContext));
+      final layout = AiReportPageLayout(title: '東區上個月病假', items: [
+        AiReportLayoutItem(
+            view(AiReportBlockType.metric,
+                {...period, 'metric': 'leave', 'site': '示範東區據點'}),
+            compact: true),
+        AiReportLayoutItem(
+            view(AiReportBlockType.metric,
+                {...period, 'metric': 'absent', 'site': '示範東區據點'}),
+            compact: true),
+        AiReportLayoutItem(
+            view(AiReportBlockType.leaveShare, {...period, 'site': '示範東區據點'})),
+        AiReportLayoutItem(view(AiReportBlockType.table, {
+          ...period,
+          'kind': 'leave',
+          'category': 'sick',
+          'site': '示範東區據點'
+        })),
+        AiReportLayoutItem(view(AiReportBlockType.openReport,
+            {...period, 'kind': 'leave', 'category': 'sick'})),
+      ]);
+      Widget page({bool busy = false, String? message}) => AiReportView(
+          questions: const ['東區上個月請病假的學生', '改成上週'],
+          selected: 0,
+          onSelect: (_) {},
+          busy: busy,
+          message: message,
+          onRetry: () {},
+          onRefresh: () {},
+          reply: '這份報表看東區 11 月的請假，並列出病假名單。',
+          onAsk: (_) {},
+          report: busy || message != null
+              ? null
+              : AiReportScope(
+                  source: source,
+                  sites: demo.sites,
+                  onOpenReport: (_) {},
+                  child: layout));
+      Future<void> shot(Widget child, String name, Size size,
+          {bool dark = false}) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        final boundary = GlobalKey();
+        await tester.pumpWidget(host(TickerMode(enabled: false, child: child),
+            dark: dark, boundary: boundary));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(tester.takeException(), isNull, reason: '$name $size');
+        await fitToContent(tester, size.width, size.height);
+        expect(tester.takeException(), isNull, reason: '$name $size fit');
+        await capture(tester, boundary,
+            'ai4-$name-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}');
+      }
+
+      for (final dark in [false, true]) {
+        for (final size in const [
+          Size(1194, 834),
+          Size(834, 1194),
+          Size(507, 768)
+        ]) {
+          await shot(page(), 'page', size, dark: dark);
+          expect(find.text('東區上個月病假'), findsOneWidget);
+          expect(find.text('請假紀錄'), findsOneWidget);
+        }
+      }
+      await shot(page(busy: true), 'busy', const Size(1194, 834));
+      await shot(page(message: OverviewAskBar.unavailableMessage), 'failed',
+          const Size(507, 768));
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      unawaited(repository.events.close());
     });
 
     testWidgets('改前：登入後首頁是月出席報表（截圖對照）', (tester) async {

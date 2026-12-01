@@ -284,6 +284,56 @@ final directories = <_widgetbook.WidgetbookNode>[
                 ],
               ),
               _widgetbook.WidgetbookComponent(
+                name: 'AiReportBlockView',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI block note',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiBlockNote,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI block site comparison',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiBlockSites,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI block trend',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiBlockTrend,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'AiReportPageLayout',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI report layout',
+                    builder:
+                        _widgetbook_gallery_usecases_student_overview.aiLayout,
+                  )
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'AiReportView',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI report busy',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiViewBusy,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI report failed',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiViewFailed,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'AI report with history',
+                    builder: _widgetbook_gallery_usecases_student_overview
+                        .aiViewReport,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
                 name: 'OverviewAiQueryBanner',
                 useCases: [
                   _widgetbook.WidgetbookUseCase(

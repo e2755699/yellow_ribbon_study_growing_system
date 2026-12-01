@@ -1,14 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:yellow_ribbon_study_growing_system/admin/gemini_report_query_interpreter.dart';
 import 'package:yellow_ribbon_study_growing_system/admin/student_overview_demo.dart';
 import 'package:yellow_ribbon_study_growing_system/design_system/domain/theme_defaults.dart';
 import 'package:yellow_ribbon_study_growing_system/design_system/presentation/system_theme.dart';
-import 'package:yellow_ribbon_study_growing_system/domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_overview_cubit/student_overview_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/report_query.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/roster_models.dart';
@@ -31,34 +26,6 @@ ReportAnswer parse(Map<String, dynamic> json, [String question = '問句']) =>
     ReportQueryParser.parse(question, json, context);
 
 ReportQuery ready(ReportAnswer answer) => (answer as ReportAnswerReady).query;
-
-/// Gemini 回覆的外層格式：candidates[0].content.parts[].text 是 JSON 字串。
-http.Response gemini(Map<String, dynamic> answer) => http.Response.bytes(
-    utf8.encode(jsonEncode({
-      'candidates': [
-        {
-          'content': {
-            'parts': [
-              {'text': jsonEncode(answer)}
-            ]
-          }
-        }
-      ]
-    })),
-    200,
-    headers: {'content-type': 'application/json; charset=utf-8'});
-
-class FakeInterpreter implements ReportQueryInterpreter {
-  FakeInterpreter(this.reply);
-  final FutureOr<ReportAnswer> Function(String question) reply;
-  final asked = <String>[];
-  @override
-  Future<ReportAnswer> interpret(
-      String question, ReportQueryContext context) async {
-    asked.add(question);
-    return reply(question);
-  }
-}
 
 Widget host(Widget child) => MaterialApp(
     theme: SystemTheme(defaultDesignThemes().first, false).materialTheme(),
@@ -130,6 +97,16 @@ void main() {
       expect(known.grade, '國一');
     });
 
+    test('AI 回分類顯示名稱（例如「病假」）時對應成鍵值', () {
+      final q = ready(parse({
+        'kind': 'leave',
+        'granularity': 'month',
+        'anchorDate': '2026-11-01',
+        'category': '病假',
+      }));
+      expect(q.category, 'sick');
+    });
+
     test('T5 做不到：回傳原因；沒給原因用預設說明；不認得的種類視為服務異常', () {
       final answer = parse({
         'kind': 'unsupported',
@@ -165,134 +142,6 @@ void main() {
     });
   });
 
-  group('Gemini（Firebase AI Logic）', () {
-    test('T4 送出內容：遮蔽姓名、只有選項名稱，結果正確核對', () async {
-      late http.Request sent;
-      final interpreter = GeminiReportQueryInterpreter(
-          apiKey: 'test-key',
-          projectId: 'test-project',
-          model: 'test-model',
-          client: MockClient((request) async {
-            sent = request;
-            return gemini({
-              'kind': 'leave',
-              'granularity': 'month',
-              'anchorDate': '2026-11-10',
-              'site': '合成西區據點',
-              'category': 'personal',
-            });
-          }));
-      final answer = await interpreter.interpret('合成甲同學上個月在西區請事假嗎', context);
-      expect(sent.url.toString(),
-          'https://firebasevertexai.googleapis.com/v1beta/projects/test-project/models/test-model:generateContent');
-      expect(sent.headers['x-goog-api-key'], 'test-key');
-      expect(sent.headers['Content-Type'], contains('charset=utf-8'));
-      final body = utf8.decode(sent.bodyBytes);
-      expect(body, isNot(contains('合成甲同學')));
-      expect(body, isNot(contains('合成乙')));
-      expect(body, contains('某位學生上個月在西區請事假嗎'));
-      expect(body, contains('2026-12-01'));
-      final schema = (jsonDecode(body)['generationConfig']['responseSchema']
-          as Map)['properties'] as Map;
-      expect(schema['site']['enum'], ['合成東區據點', '合成西區據點']);
-      expect(schema['school']['enum'], ['合成國小', '合成國中']);
-      expect(schema['grade']['enum'], ['小三', '國一']);
-      final query = ready(answer);
-      expect(query.question, '合成甲同學上個月在西區請事假嗎',
-          reason: '畫面顯示使用者原本的問句，只有送出的內容遮蔽');
-      expect(query.kind, ReportQueryKind.leave);
-      expect(query.siteId, 'west');
-      expect(query.category, 'personal');
-    });
-
-    test('沒有學校或年級時不送空的選項清單', () {
-      final body = GeminiReportQueryInterpreter.requestBody(
-          '問句', ReportQueryContext(today: today, sites: const [east]));
-      final props =
-          body['generationConfig']['responseSchema']['properties'] as Map;
-      expect(props['school'], isNot(contains('enum')));
-      expect(props['grade'], isNot(contains('enum')));
-    });
-
-    test('T7 未開通、伺服器錯誤、格式錯、逾時都回報服務無法使用', () async {
-      Future<void> expectUnavailable(MockClient client,
-          {Duration timeout = const Duration(seconds: 5)}) async {
-        final interpreter = GeminiReportQueryInterpreter(
-            apiKey: 'k', projectId: 'p', client: client, timeout: timeout);
-        await expectLater(interpreter.interpret('問句', context),
-            throwsA(isA<ReportQueryUnavailable>()));
-      }
-
-      await expectUnavailable(MockClient((_) async => http.Response(
-          '{"error":{"code":400,"message":"genai config not found"}}', 400)));
-      await expectUnavailable(
-          MockClient((_) async => http.Response('<h1>Bad Request</h1>', 500)));
-      await expectUnavailable(MockClient((_) async => http.Response.bytes(
-          utf8.encode(
-              '{"candidates":[{"content":{"parts":[{"text":"不是 JSON"}]}}]}'),
-          200)));
-      await expectUnavailable(
-          MockClient((_) async => throw http.ClientException('offline')));
-      await expectUnavailable(
-          MockClient((_) => Completer<http.Response>().future),
-          timeout: const Duration(milliseconds: 10));
-    });
-  });
-
-  group('問句流程（ReportAskCubit）', () {
-    final query = ReportQuery(
-        question: 'q',
-        kind: ReportQueryKind.alerts,
-        period: OverviewPeriod(OverviewGranularity.week, today));
-
-    test('翻好就進入 ready，開啟後回到 idle；空白問句不送出', () async {
-      final fake = FakeInterpreter((_) => ReportAnswerReady(query));
-      final cubit = ReportAskCubit(fake);
-      final states = <ReportAskStatus>[];
-      final sub = cubit.stream.listen((s) => states.add(s.status));
-      await cubit.ask('   ', context);
-      expect(fake.asked, isEmpty);
-      await cubit.ask(' 這週有誰連續缺課 ', context);
-      expect(fake.asked, ['這週有誰連續缺課']);
-      expect(cubit.state.query, same(query));
-      cubit.opened();
-      await Future<void>.delayed(Duration.zero);
-      expect(states, [
-        ReportAskStatus.asking,
-        ReportAskStatus.ready,
-        ReportAskStatus.idle
-      ]);
-      await sub.cancel();
-      await cubit.close();
-    });
-
-    test('T9 處理中不能重送；過長問句截到 200 字', () async {
-      final gate = Completer<ReportAnswer>();
-      final fake = FakeInterpreter((_) => gate.future);
-      final cubit = ReportAskCubit(fake);
-      final first = cubit.ask('x' * 250, context);
-      await cubit.ask('第二次', context);
-      expect(fake.asked, hasLength(1));
-      expect(fake.asked.single, hasLength(ReportAskCubit.maxLength));
-      gate.complete(const ReportAnswerUnsupported('做不到'));
-      await first;
-      expect(cubit.state.status, ReportAskStatus.unsupported);
-      expect(cubit.state.message, '做不到');
-      cubit.dismiss();
-      expect(cubit.state.status, ReportAskStatus.idle);
-      await cubit.close();
-    });
-
-    test('T7 服務失敗顯示改用查看報表的說明', () async {
-      final cubit = ReportAskCubit(FakeInterpreter(
-          (_) => throw const ReportQueryUnavailable('HTTP 500')));
-      await cubit.ask('上個月出席', context);
-      expect(cubit.state.status, ReportAskStatus.failed);
-      expect(cubit.state.message, ReportAskCubit.unavailableMessage);
-      await cubit.close();
-    });
-  });
-
   group('元件', () {
     testWidgets('T9 空白時送出停用；按範例直接送出；處理中全部停用', (tester) async {
       final asked = <String>[];
@@ -323,10 +172,10 @@ void main() {
       var dismissed = 0;
       await tester.pumpWidget(host(OverviewAskBar(
           onAsk: (_) {},
-          message: ReportAskCubit.unavailableMessage,
+          message: OverviewAskBar.unavailableMessage,
           messageTone: 'warning',
           onDismissMessage: () => dismissed++)));
-      expect(find.text(ReportAskCubit.unavailableMessage), findsOneWidget);
+      expect(find.text(OverviewAskBar.unavailableMessage), findsOneWidget);
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('overview-ask-message')),
           matching: find.byIcon(Icons.close)));

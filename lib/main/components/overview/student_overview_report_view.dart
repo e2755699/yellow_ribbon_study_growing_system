@@ -83,7 +83,8 @@ class StudentOverviewReportView extends StatelessWidget {
     final ds = SystemTheme.of(context);
     final gap = ds.metric('spaceMedium');
     final overview = state.overview;
-    final report = overview == null ? null : _Report.of(kind, overview, state);
+    final report =
+        overview == null ? null : OverviewReportData.of(kind, overview, state);
     final Widget body;
     if (overview == null) {
       body = Container(
@@ -219,8 +220,10 @@ class _GradeField extends StatelessWidget {
   }
 }
 
-class _Report {
-  const _Report(this.title, this.countLabel, this.columns, this.rows);
+/// 明細表的標題、筆數與欄列；明細頁與 AI 報表（WEB-A4）共用，分類取 `state.category`。
+class OverviewReportData {
+  const OverviewReportData(
+      this.title, this.countLabel, this.columns, this.rows);
   final String title, countLabel;
   final List<OverviewColumn> columns;
   final List<List<Widget>> rows;
@@ -241,7 +244,7 @@ class _Report {
         '日'
       ][d.weekday - 1]}）';
 
-  static _Report of(
+  static OverviewReportData of(
       OverviewReportKind kind, StudentOverview o, StudentOverviewState state) {
     final category = state.category;
     switch (kind) {
@@ -265,7 +268,7 @@ class _Report {
                 final rate = (a.tally.rate ?? 2).compareTo(b.tally.rate ?? 2);
                 return rate != 0 ? rate : a.name.compareTo(b.name);
               });
-        return _Report('學生出缺勤明細', '${students.length} 位學生', const [
+        return OverviewReportData('學生出缺勤明細', '${students.length} 位學生', const [
           OverviewColumn('學生', width: 200),
           OverviewColumn('實到', width: 64, numeric: true),
           OverviewColumn('遲到早退', width: 84, numeric: true),
@@ -293,7 +296,7 @@ class _Report {
         final entries = o.leaveEntries
             .where((e) => category == null || e.category.name == category)
             .toList();
-        return _Report('請假紀錄', '${entries.length} 筆請假', const [
+        return OverviewReportData('請假紀錄', '${entries.length} 筆請假', const [
           OverviewColumn('日期', width: 104),
           OverviewColumn('學生', width: 200),
           OverviewColumn('類別', width: 84),
@@ -328,7 +331,7 @@ class _Report {
             OverviewCellText(formatRate(s.tally.rate)),
           ]);
         }
-        return _Report(
+        return OverviewReportData(
             '關注排名',
             '${rows.length} 位學生',
             const [
@@ -348,7 +351,7 @@ class _Report {
                 (category == 'ongoing' && a.ongoing) ||
                 (category == 'ended' && !a.ongoing))
             .toList();
-        return _Report('連續無故缺勤', '${alerts.length} 位學生', const [
+        return OverviewReportData('連續無故缺勤', '${alerts.length} 位學生', const [
           OverviewColumn('學生', width: 200),
           OverviewColumn('連續次數', width: 84, numeric: true),
           OverviewColumn('缺勤期間', width: 140),

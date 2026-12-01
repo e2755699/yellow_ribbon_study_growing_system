@@ -2,6 +2,12 @@
 
 ## 2026-12-01
 
+### Added — WEB-A4 後台 AI 報表（GenUI／A2UI）
+
+- 首頁「用一句話找報表」改開「AI 報表」頁：AI 用後台正式元件（摘要數字、出席趨勢、請假比例、各據點比較、名單、開啟完整報表、說明）組出一頁，可接著問、切回之前的問題；做不到的問題以說明回覆。數字一律由後台在本機計算，AI 只決定版面與參數。
+- genui 已停止維護，改用其後繼 `a2ui_core`／`a2ui_flutter`／`a2ui_agent`（A2UI v1.0）。後台拆成獨立 Flutter 專案 `admin_web/`，A2UI 的原生外掛不進 iPad App；建置改用 `tool/build_admin_site.sh`／`.ps1`。
+- 新增通用 `GeminiClient`（ASCII 跳脫、偶發 HTML 400 重試）、`OverviewReportSource`、正式元件 `AiReportPageLayout`／`AiReportBlockView`／`AiReportView` 與 Widgetbook 案例；WEB-A3 的直接開明細頁流程（`GeminiReportQueryInterpreter`、`ReportAskCubit`）移除。詳見 `docs/testing/2026-12-01-admin-genui-report.md`。
+
 ### Added — WEB-A3 後台「一句話開報表」AI demo
 
 - 後台首頁新增「用一句話找報表」：Firebase AI Logic（Gemini Developer API，模型 `gemini-3.5-flash-lite`）把問題翻成明細報表的種類、期間、地區、學校、年級與分類，直接開啟明細頁並顯示「AI 理解成」。做不到的問題顯示原因與改問範例；AI 無法使用時提示改用查看報表。

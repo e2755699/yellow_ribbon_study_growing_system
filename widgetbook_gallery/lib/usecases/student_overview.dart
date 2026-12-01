@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 import 'package:yellow_ribbon_study_growing_system/admin/student_overview_demo.dart';
-import 'package:yellow_ribbon_study_growing_system/domain/bloc/report_ask_cubit/report_ask_cubit.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_overview_cubit/student_overview_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/model/roster/ai_report.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/report_query.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/service/overview_report_source.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/student_overview.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_grade.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/student_overview_service.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/ai_report_blocks.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/overview/ai_report_view.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_ask_bar.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_blocks.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/overview/overview_charts.dart';
@@ -312,7 +315,7 @@ Widget askUnavailable(BuildContext context) => ProductPreview(
     builder: (_) => _padded(OverviewAskBar(
         onAsk: (_) {},
         initialText: '東區上個月請病假的學生',
-        message: ReportAskCubit.unavailableMessage,
+        message: OverviewAskBar.unavailableMessage,
         messageTone: 'warning',
         onDismissMessage: () {})));
 
@@ -387,3 +390,96 @@ Widget updateStatus(BuildContext context) => ProductPreview(
                   overview: demoOverviewState().overview),
               onRefresh: () {}),
         ])));
+
+// AI 報表（WEB-A4）：區塊由示範資料在本機計算，不呼叫 AI。
+final _aiSource = OverviewReportSource(
+    service: StudentOverviewService(_demo.repository(),
+        profiles: _demo.profileDirectory),
+    sites: _demo.sites,
+    clock: () => DateTime(2026, 11, 30, 9));
+final _aiContext = ReportQueryContext(today: _today, sites: _demo.sites);
+const _aiPeriod = {'granularity': 'month', 'anchorDate': '2026-11-01'};
+AiReportBlock _aiBlock(AiReportBlockType type, Map<String, Object?> props) =>
+    AiReportBlock.fromProps(type, props, _aiContext);
+
+/// 正式頁面中區塊放在 AiReportView 的捲動容器內；展示時同樣可捲動。
+Widget _aiScope(Widget child) => ProductPreview(
+    builder: (_) => SingleChildScrollView(
+        child: _padded(AiReportScope(
+            source: _aiSource,
+            sites: _demo.sites,
+            onOpenReport: (_) {},
+            child: child))));
+
+AiReportPageLayout _aiLayout() => AiReportPageLayout(title: '東區上個月病假', items: [
+      AiReportLayoutItem(
+          AiReportBlockView(
+              block: _aiBlock(AiReportBlockType.metric,
+                  {..._aiPeriod, 'metric': 'leave', 'site': '示範東區據點'})),
+          compact: true),
+      AiReportLayoutItem(
+          AiReportBlockView(
+              block: _aiBlock(AiReportBlockType.metric, {
+            ..._aiPeriod,
+            'metric': 'attendanceRate',
+            'site': '示範東區據點'
+          })),
+          compact: true),
+      AiReportLayoutItem(AiReportBlockView(
+          block: _aiBlock(
+              AiReportBlockType.leaveShare, {..._aiPeriod, 'site': '示範東區據點'}))),
+      AiReportLayoutItem(AiReportBlockView(
+          block: _aiBlock(AiReportBlockType.table, {
+        ..._aiPeriod,
+        'kind': 'leave',
+        'category': 'sick',
+        'site': '示範東區據點'
+      }))),
+      AiReportLayoutItem(AiReportBlockView(
+          block: _aiBlock(AiReportBlockType.openReport,
+              {..._aiPeriod, 'kind': 'leave', 'category': 'sick'}))),
+    ]);
+
+@widgetbook.UseCase(name: 'AI report layout', type: AiReportPageLayout)
+Widget aiLayout(BuildContext context) => _aiScope(_aiLayout());
+
+@widgetbook.UseCase(name: 'AI block trend', type: AiReportBlockView)
+Widget aiBlockTrend(BuildContext context) => _aiScope(
+    AiReportBlockView(block: _aiBlock(AiReportBlockType.trend, _aiPeriod)));
+@widgetbook.UseCase(name: 'AI block site comparison', type: AiReportBlockView)
+Widget aiBlockSites(BuildContext context) => _aiScope(AiReportBlockView(
+    block: _aiBlock(AiReportBlockType.siteComparison, _aiPeriod)));
+@widgetbook.UseCase(name: 'AI block note', type: AiReportBlockView)
+Widget aiBlockNote(BuildContext context) => _aiScope(AiReportBlockView(
+    block: _aiBlock(
+        AiReportBlockType.note, {'text': '報表沒有成績資料，可以改問「這個月誰的出席率最低」。'})));
+
+@widgetbook.UseCase(name: 'AI report busy', type: AiReportView)
+Widget aiViewBusy(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(AiReportView(
+        questions: const ['東區上個月請病假的學生'],
+        selected: 0,
+        busy: true,
+        onAsk: (_) {})));
+@widgetbook.UseCase(name: 'AI report failed', type: AiReportView)
+Widget aiViewFailed(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(AiReportView(
+        questions: const ['東區上個月請病假的學生'],
+        selected: 0,
+        message: OverviewAskBar.unavailableMessage,
+        onRetry: () {},
+        onAsk: (_) {})));
+@widgetbook.UseCase(name: 'AI report with history', type: AiReportView)
+Widget aiViewReport(BuildContext context) => ProductPreview(
+    builder: (_) => _padded(AiReportView(
+        questions: const ['東區上個月請病假的學生', '改成上週'],
+        selected: 0,
+        onSelect: (_) {},
+        reply: '這份報表看東區 11 月的請假與病假名單。',
+        onRefresh: () {},
+        onAsk: (_) {},
+        report: AiReportScope(
+            source: _aiSource,
+            sites: _demo.sites,
+            onOpenReport: (_) {},
+            child: _aiLayout()))));

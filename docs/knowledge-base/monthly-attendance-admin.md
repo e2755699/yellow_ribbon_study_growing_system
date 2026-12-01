@@ -12,7 +12,7 @@
 
 ## 首版實作
 
-- 獨立入口 `lib/admin_main.dart`；App 原四個業務入口維持原狀。以 `tool/build_admin_site.ps1` 建置靜態 Web；不發布 iOS／TestFlight。
+- 獨立入口原為 `lib/admin_main.dart`，2026-12-01（WEB-A4）移到獨立 Flutter 專案 `admin_web/lib/main.dart`；App 原四個業務入口維持原狀。以 `tool/build_admin_site.ps1`（Windows）或 `tool/build_admin_site.sh`（Mac）建置靜態 Web；不發布 iOS／TestFlight。
 - 正式後台入口為 `https://yellow-ribbon-growing-admin.web.app`，位於既有 production Firebase 專案 `yellow-ribbon-growing-prod` 的獨立 Hosting site `yellow-ribbon-growing-admin`；不覆蓋原 default site。
 - `firebase.admin.json` 只宣告這個站點與 `build/admin-web` 靜態產物，不包含 Rules／Functions 部署。`tool/deploy_admin_site.ps1 -FirebaseAccount <具有專案權限的帳號>` 先 build，再以明確的 prod project／admin config／hosting-only 部署，避免根 `.firebaserc` 的 dev 預設或錯誤登入帳號。
 - Firebase Email／密碼登入；仍由既有 `staff_access` 與 Rules 限制據點。沒有網站自訂的管理密碼、服務帳號或放寬 Rules。
