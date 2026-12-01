@@ -1,0 +1,232 @@
+name: Admin web
+# 後台網站（admin_web/，Firebase Hosting yellow-ribbon-growing-admin @ yellow-ribbon-growing-prod）。
+# - PR：主程式、Widgetbook、admin_web 的 analyze 與測試。
+# - 合併到 master：同樣檢查通過後建置並部署 Hosting，再從線上核對新版本已生效，
+#   結果（ready／failed／unknown）留言到 admin-deploy-notify issue（GitHub 寄 Email）。
+# 只部署 Hosting；不碰 Firestore rules、資料或 iPad App。
+on:
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'packages/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'admin_web/**'
+      - 'widgetbook_gallery/lib/**'
+      - 'widgetbook_gallery/test/**'
+      - 'widgetbook_gallery/pubspec.yaml'
+      - 'widgetbook_gallery/pubspec.lock'
+      - 'docs/design-system-components.json'
+      - 'firebase.admin.json'
+      - 'tool/build_admin_site.sh'
+      - '.github/workflows/admin-web.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'packages/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'admin_web/**'
+      - 'widgetbook_gallery/lib/**'
+      - 'widgetbook_gallery/test/**'
+      - 'widgetbook_gallery/pubspec.yaml'
+      - 'widgetbook_gallery/pubspec.lock'
+      - 'docs/design-system-components.json'
+      - 'firebase.admin.json'
+      - 'tool/build_admin_site.sh'
+      - '.github/workflows/admin-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  FLUTTER_VERSION: '3.47.5'
+  HOSTING_URL: https://yellow-ribbon-growing-admin.web.app
+  NOTIFY_LABEL: admin-deploy-notify
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: admin-web-verify-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Main app analyze and tests
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+          # Errors fail the job. The 3 existing warnings and infos are reported
+          # but do not block (see docs/knowledge-base/admin-ci.md).
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test --no-pub
+      - name: Widgetbook analyze and tests
+        working-directory: widgetbook_gallery
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test --no-pub
+      - name: Admin web analyze and tests
+        working-directory: admin_web
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test --no-pub
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # One deploy at a time; a newer master commit waits and replaces older pending runs.
+    concurrency:
+      group: admin-hosting-deploy
+      cancel-in-progress: false
+    outputs:
+      status: ${{ steps.result.outputs.status }}
+      phase: ${{ steps.result.outputs.phase }}
+      entry: ${{ steps.build.outputs.entry }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.17.0'
+      - name: Check deploy credential
+        id: credential
+        env:
+          DEPLOYER: ${{ secrets.FIREBASE_ADMIN_HOSTING_SA }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEPLOYER" ]]; then
+            echo "::error::Repository secret FIREBASE_ADMIN_HOSTING_SA is not set (see docs/knowledge-base/admin-ci.md)."
+            exit 1
+          fi
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+      - name: Build admin site
+        id: build
+        run: |
+          set -euo pipefail
+          bash tool/build_admin_site.sh "$RUNNER_TEMP/flutter/bin"
+          entry=$(cd build/admin-web && ls main.*.dart.js | grep -E '^main\.[0-9a-f]{16}\.dart\.js$')
+          echo "entry=$entry" >> "$GITHUB_OUTPUT"
+      - name: Deploy Firebase Hosting
+        id: deploy
+        env:
+          DEPLOYER: ${{ secrets.FIREBASE_ADMIN_HOSTING_SA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/deployer.json"
+          printf '%s' "$DEPLOYER" > "$key"
+          trap 'rm -f "$key"' EXIT
+          GOOGLE_APPLICATION_CREDENTIALS="$key" npx --yes firebase-tools@15.37.0 deploy \
+            --only hosting --config firebase.admin.json \
+            --project yellow-ribbon-growing-prod --non-interactive \
+            --message "admin ${GITHUB_SHA::7} run ${GITHUB_RUN_ID}"
+      - name: Verify the live site serves this build
+        id: live
+        env:
+          ENTRY: ${{ steps.build.outputs.entry }}
+        run: |
+          set -euo pipefail
+          # Bounded check: the CDN normally switches within seconds; give it 10 minutes.
+          for attempt in $(seq 1 20); do
+            page=$(curl -fsS -H 'Cache-Control: no-cache' "$HOSTING_URL/?ci=$GITHUB_RUN_ID-$attempt" || true)
+            if grep -q "$ENTRY" <<< "$page"; then
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$HOSTING_URL/$ENTRY")
+              if [[ "$code" == 200 ]]; then
+                echo "confirmed=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            sleep 30
+          done
+          echo "confirmed=false" >> "$GITHUB_OUTPUT"
+      - name: Result
+        id: result
+        if: always()
+        env:
+          CREDENTIAL: ${{ steps.credential.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          DEPLOY: ${{ steps.deploy.outcome }}
+          CONFIRMED: ${{ steps.live.outputs.confirmed }}
+        run: |
+          if [[ "$CONFIRMED" == true ]]; then status=ready; phase=live
+          elif [[ "$CREDENTIAL" != success ]]; then status=failed; phase=credential
+          elif [[ "$BUILD" != success ]]; then status=failed; phase=build
+          elif [[ "$DEPLOY" != success ]]; then status=failed; phase=deploy
+          else status=unknown; phase=live-check
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "phase=$phase" >> "$GITHUB_OUTPUT"
+          if [[ "$status" != ready ]]; then exit 1; fi
+
+  report:
+    needs: [verify, deploy]
+    if: always() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Notify on issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERIFY: ${{ needs.verify.result }}
+          STATUS: ${{ needs.deploy.outputs.status }}
+          PHASE: ${{ needs.deploy.outputs.phase }}
+          ENTRY: ${{ needs.deploy.outputs.entry }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          short=${GITHUB_SHA::7}
+          if [[ "$VERIFY" != success ]]; then
+            title="❌ 後台未部署：檢查沒有通過（$short）"
+            detail="analyze 或測試失敗，沒有建置與部署；線上維持前一版。"
+          else
+            case "$STATUS" in
+              ready) title="✅ 後台已部署並在線上生效（$short）"
+                     detail="線上首頁已載入 \`$ENTRY\`。" ;;
+              unknown) title="⚠️ 後台已部署，但 10 分鐘內無法確認線上版本（$short）"
+                       detail="請開 $HOSTING_URL 確認，或重跑此 workflow。" ;;
+              *) title="❌ 後台部署失敗（$short，階段：${PHASE:-unknown}）"
+                 detail="線上維持前一版。" ;;
+            esac
+          fi
+          {
+            echo "### $title"
+            echo
+            echo "- Commit：$GITHUB_SHA"
+            echo "- 網站：$HOSTING_URL"
+            echo "- 執行紀錄：$RUN_URL"
+            echo "- $detail"
+          } > result.md
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
+          gh label create "$NOTIFY_LABEL" --color 0E8A16 --description '後台網站部署通知' --force >/dev/null
+          issue=$(gh issue list --label "$NOTIFY_LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [[ -z "$issue" ]]; then
+            issue=$(gh issue create --title '後台網站部署通知' --label "$NOTIFY_LABEL" \
+              --body '每次合併到 master 後的後台建置、部署與線上核對結果會留言在這裡；訂閱此 issue 以收到 Email。' | sed 's:.*/::')
+          fi
+          gh issue comment "$issue" --body-file result.md

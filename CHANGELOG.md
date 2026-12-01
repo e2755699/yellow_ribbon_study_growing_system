@@ -2,6 +2,10 @@
 
 ## 2026-12-01
 
+### Added — CI-A11 後台網站 CI/CD
+
+- 新增 `.github/workflows/admin-web.yml`：PR 跑主程式、Widgetbook、admin_web 的 analyze 與測試；合併到 master 後建置、部署後台 Hosting，從線上核對新版本生效，結果（ready／failed／unknown）留言到 `admin-deploy-notify` issue。依使用者指示，合併即為後台部署同意；rules、資料與 TestFlight 不在內。說明見 `docs/knowledge-base/admin-ci.md`。
+
 ### Added — WEB-A4 後台 AI 報表（GenUI／A2UI）
 
 - 首頁「用一句話找報表」改開「AI 報表」頁：AI 用後台正式元件（摘要數字、出席趨勢、請假比例、各據點比較、名單、開啟完整報表、說明）組出一頁，可接著問、切回之前的問題；做不到的問題以說明回覆。數字一律由後台在本機計算，AI 只決定版面與參數。

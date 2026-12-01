@@ -24,6 +24,8 @@
 
 依使用者 2026-10-03 指示，預設採 **commit → PR → 使用者 review 與驗收**。實作、自動驗證及自行 review 後提交功能分支並建立／更新 PR；尚未完成的 iPad／人工驗收列清楚，不再另問「能否先提交」。任務保持待驗收直到使用者確認；合併與部署另依指示執行。細節以專案 `yellow-ribbon-story-workflow` Phase 9 為準。
 
+依使用者 2026-12-01 指示，**後台網站（`admin_web/`）由 CI/CD 自動部署**：PR 跑檢查，合併到 master 即建置、部署 Firebase Hosting 並從線上核對，結果留言到 `admin-deploy-notify` issue；不再逐次詢問部署。Firestore rules、真實資料與 TestFlight 不在此授權內。見 `docs/knowledge-base/admin-ci.md`。
+
 依使用者 2026-11-29 指示，回報的修改採 **issue → PR → 完工證明**：
 
 - 每一項先建 GitHub issue，標題放看板 ID（例如 `[FB-A1]`），內文寫現況、要改成、不做與驗收條件。
