@@ -67,7 +67,8 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
   - 現在新欄位用 `in [...]` 清單檢查，停用的分數只在有變更時才檢查（`performanceItems`／`retiredScores`）。
   - 之後再加欄位時，要跑 `roster.client.rules.test.cjs` 的整班最大寫入與 planner 重放。
 - **上線順序**：先部署 rules，再發 App。舊 rules 不認得新欄位，新版 App 儲存每日表現會整筆被拒。
-- **未驗**：rules 由 GitHub Actions 的 emulator 測試；正式部署與 iPad 實機尚未驗收。
+- **部署**：2026-12-01 16:16 經使用者同意部署到 `yellow-ribbon-growing-prod`（ruleset `d4d33d68` → `b50b27b1`），讀回與 master 一致；部署前的版本備份在 repo 外。
+- **未驗**：rules 由 GitHub Actions 的 emulator 測試（98 項通過）；iPad 實機儲存新項目尚未驗收。
 
 ## 年級與排序（FB-A8 #39、FB-A10 #51，2026-11-30）
 
