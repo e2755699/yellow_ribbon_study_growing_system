@@ -855,7 +855,9 @@ void main() {
           'remarks': 'r' * 4000,
           'excellentCharacters':
               List.generate(30, (i) => '$i'.padRight(80, 'x')),
-          for (final f in RosterCommands.ratingFields) f: 5
+          // 新版 App 的最大寫入：FB-A12 的項目全填，不會動到已停用的四科。
+          'homeworkStatus': 'notBrought',
+          for (final f in RosterCommands.activeRatingFields) f: 5
         }));
     await run('t', request('trace_notes', patch: {'remarks': 'second'}));
     await run('t', {

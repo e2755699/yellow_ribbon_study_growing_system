@@ -9,10 +9,11 @@ const DAY='2026-10-01';
 const rid=s=>`${DAY}.a.${s}`;
 // Old app versions and existing records only know the legacy fields; FB-A12 (#66) adds five new ones.
 const legacyFields=['performanceRating','remarks','excellentCharacters','classPerformanceRating','mathPerformanceRating','chinesePerformanceRating','englishPerformanceRating','socialPerformanceRating'];
-const fields=[...legacyFields,'homeworkStatus','learningAttitudeRating','emotionRating','interactionRating','participationRating'];
+const fields=['performanceRating','remarks','excellentCharacters','homeworkStatus','learningAttitudeRating','emotionRating','interactionRating','participationRating'];
 const blank={performanceRating:null,remarks:'',excellentCharacters:[],classPerformanceRating:null,mathPerformanceRating:null,chinesePerformanceRating:null,englishPerformanceRating:null,socialPerformanceRating:null};
 const legacyFull={performanceRating:'excellent',remarks:'x'.repeat(4000),excellentCharacters:Array.from({length:30},(_,i)=>String(i).padEnd(80,'x')),classPerformanceRating:5,mathPerformanceRating:4,chinesePerformanceRating:3,englishPerformanceRating:2,socialPerformanceRating:1};
-const full={...legacyFull,homeworkStatus:'notBrought',learningAttitudeRating:4,emotionRating:5,interactionRating:3,participationRating:1};
+// Worst case per client: the new app writes the FB-A12 items and never the retired scores; old apps the reverse.
+const full={performanceRating:'excellent',remarks:legacyFull.remarks,excellentCharacters:legacyFull.excellentCharacters,homeworkStatus:'notBrought',learningAttitudeRating:4,emotionRating:5,interactionRating:3,participationRating:1};
 function record(s,kind){return {schemaVersion:2,studentId:s,locationId:'a',dateKey:DAY,enrollmentId:'e'+s,nameSnapshot:'Synthetic',revision:1,values:kind==='attendance'?{status:null,leaveReason:''}:blank,provenance:'confirmed',confirmedFields:[],updatedBy:'teacher',updatedAt:new Date(),lastOperationId:'seed',...(kind==='performance'?{awardActive:false,awardReviewRequired:false}:{})};}
 before(async()=>env=await initializeTestEnvironment({projectId:'demo-yellow-ribbon-roster',firestore:{host:'127.0.0.1',port:Number(process.env.ROSTER_RULES_PORT||8190),rules:readFileSync('../roster.rules','utf8')}}));
 after(async()=>env?.cleanup());

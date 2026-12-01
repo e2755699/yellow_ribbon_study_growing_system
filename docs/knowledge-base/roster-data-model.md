@@ -61,6 +61,11 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
   - 舊分數保留，個人歷史只在該月有舊分數時顯示月平均。
   - rules 與 `RosterCommands` 仍接受這些欄位，舊版 App 照常儲存。
 - **畫面順序**：整體表現、課業完成度、學習態度、情緒表現、人際互動、活動參與、備註、品格標籤（`PerformanceRecordCard`）。
+- **rules 的運算量上限**：
+  - 一筆每日表現的 rules 檢查，要在 30 筆整批寫入時仍低於 Firestore 每筆 1000 個運算式的上限。
+  - 第一版直接加 5 個 `score()` 檢查就超過了：CI 的整班最大寫入和真實 Dart 交易重放都被拒。
+  - 現在新欄位用 `in [...]` 清單檢查，停用的分數只在有變更時才檢查（`performanceItems`／`retiredScores`）。
+  - 之後再加欄位時，要跑 `roster.client.rules.test.cjs` 的整班最大寫入與 planner 重放。
 - **上線順序**：先部署 rules，再發 App。舊 rules 不認得新欄位，新版 App 儲存每日表現會整筆被拒。
 - **未驗**：rules 由 GitHub Actions 的 emulator 測試；正式部署與 iPad 實機尚未驗收。
 

@@ -25,19 +25,24 @@ class RosterCommands {
   RosterCommands(this.store, {DateTime Function()? clock})
       : clock = clock ?? DateTime.now;
 
-  /// 1～5 分的評量。上課表現與四科已停用（FB-A5、FB-A12），舊資料與舊版 App
-  /// 仍會寫入，所以照樣接受。
-  static const ratingFields = [
+  /// 目前畫面上的 1～5 分評量（FB-A7、FB-A12）。
+  static const activeRatingFields = [
     'learningAttitudeRating',
     'emotionRating',
     'interactionRating',
     'participationRating',
+  ];
+
+  /// 已停用的評量：上課表現（FB-A5）與四科（FB-A12）。新版 App 不再寫入，
+  /// 但舊資料與舊版 App 仍會帶著，所以照樣接受。
+  static const retiredRatingFields = [
     'classPerformanceRating',
     'mathPerformanceRating',
     'chinesePerformanceRating',
     'englishPerformanceRating',
     'socialPerformanceRating',
   ];
+  static const ratingFields = [...activeRatingFields, ...retiredRatingFields];
 
   /// 課業完成度的選項（FB-A12），與 `HomeworkStatus` 的名稱一致。
   static const homeworkStatuses = [
