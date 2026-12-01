@@ -48,6 +48,21 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 - **當天入班當天離班／轉據點（2026-10-04 修正，`990c2da`）**：封存或轉據點會把舊期間的結束日設成生效日。生效日等於入班日時，期間變成零天，被 `roster.rules:388` 的 `startDate < endDateExclusive` 拒絕，整筆交易失敗，App 顯示「沒有操作權限」。修正方式：`_membership` 先檢查，不符合就回傳 `same-day-enrollment`，訊息是「這位學生今天才入班，離班或轉據點最早要從明天開始生效」。規則沒有改。若要改成「當天封存視為取消入班」，規則也要一起改，需使用者決定。
 - **App 與規則檢查不一致的風險**：這次的 bug 屬於「App 允許、規則拒絕」。規則拒絕一律回傳 permission-denied，畫面看不出真正原因。建議逐一比對每個操作的 App 端檢查與規則（已建議 Codex 做）。
 
+## Firestore rules 部署：合併即部署（2026-12-01 起）
+
+- **決定**：使用者 2026-12-01 選擇「合併就自動部署」。`firebase/roster.rules` 有改動的 PR 合併進 master，就會部署到正式專案，不再另外詢問。寫入真實資料仍要每次同意。
+- **流程**：`.github/workflows/rules-deploy.yml` 在 master 的 `firebase/roster.rules` 或 workflow 本身有變動時執行，也可以手動觸發。
+  - 先呼叫 `rules-tests.yml` 跑全部 rules 測試，失敗就不部署。
+  - 通過後用 Firebase Rules REST API 建立 ruleset 並更新 `cloud.firestore` release。
+  - 部署完讀回確認：release 指向新的 ruleset，內容與 `firebase/roster.rules` 逐字相同。結果寫在 run summary。
+- **權限**：
+  - 服務帳號 `github-rules-deployer@yellow-ribbon-growing-prod.iam.gserviceaccount.com` 只有 `roles/firebaserules.admin`，不能讀寫資料。
+  - GitHub 透過 Workload Identity Federation 取得短效 token（pool `github`、provider `rules-deploy`），不存任何金鑰。
+  - provider 只接受這個 repo（id 965813973）在 `refs/heads/master` 執行的 `rules-deploy.yml`。其他 workflow、分支與 fork 都拿不到 token。
+- **發版順序**：App 需要新 rules 時，等「Deploy Firestore rules」run 成功後，才推 `testflight/*` tag。
+- **手動備援**：這台 Mac 的 firebase-tools 仍可部署：`firebase deploy --only firestore:rules --config firebase/roster.deploy.json --project yellow-ribbon-growing-prod`。
+- **回復**：改回舊版 rules 的 PR 合併後會自動部署。緊急時可以手動觸發 workflow，或用 CLI 部署舊版。
+
 ## 每日表現欄位（FB-A6 #37、FB-A7 #38、FB-A12 #66，2026-12-01）
 
 - **已確認需求**：北區 2026-12-01 回覆：
