@@ -13,6 +13,9 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    # 後台網站是獨立的 Flutter 專案，有自己的套件與 analysis_options；iPad App 的
+    # TestFlight 不安裝它的套件，所以根目錄分析不含它（2026-12-01 TestFlight 因此失敗）。
+    - admin_web/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -1,7 +1,10 @@
 name: Firestore rules tests
 # Runs the roster Rules suites in an isolated demo emulator on every PR that can
-# change Rules or the client planner. Never connects to or deploys a real project.
+# change Rules or the client planner, and before every production deploy
+# (rules-deploy.yml calls it). This workflow itself never connects to or deploys
+# a real project.
 on:
+  workflow_call:
   pull_request:
     paths:
       - 'firebase/roster.rules'

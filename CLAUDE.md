@@ -130,6 +130,7 @@ context.push('${YbRoute.studentDetail.routeName}/${Operate.create.name}/null');
 - Storage 使用 `avatars/` 與 `profiles/`；模型儲存檔名，再由服務取得下載 URL。維持 Web 與行動端上傳分支的相容性。
 - 部分 Repository 會攔截例外並回傳 `null`／空集合，或只印出錯誤；不要把 Future 完成一概當成成功，也不要假設外層 Cubit 一定會收到例外。
 - `lib/backend/firebase/firebase_config.dart` 預設使用正式專案 `yellow-ribbon-growing-prod`（iOS／Android 的平台設定也是）。`YR_FIREBASE_ENV=dev` 指向的舊專案 `test-o9g27r` 已在 2026-12-01 關閉，見 `docs/knowledge-base/backend-migrations.md`。舊讀取即建立資料的 Repo 已刪除；現行開啟每日頁僅讀取，沒有紀錄顯示未點名，不自動寫缺席。
+- **Firestore rules 合併即部署**（使用者 2026-12-01 決定）：`firebase/roster.rules` 的變更合併進 master 後，`rules-deploy.yml` 會先跑 rules 測試，再部署到正式專案並讀回核對。所以合併 rules PR 就等於上線：PR 的 rules CI 一定要綠，App 要等部署 run 成功才推 TestFlight tag。細節見 `docs/knowledge-base/roster-data-model.md`。寫入真實資料仍須使用者每次同意。
 - 根目錄 `firebase.json` 僅指定根目錄 `storage.rules`；`firebase/firebase.json` 另有 Firestore、Functions、Storage、Hosting 設定，引用的是該目錄內的 rules。修改或部署前先確認使用哪份設定。
 - `firebase/functions/index.js` 目前僅初始化 Firebase Admin；不要從 package dependencies 推斷已有付款或通知功能。
 

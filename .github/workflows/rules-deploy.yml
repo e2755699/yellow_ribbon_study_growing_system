@@ -1,0 +1,64 @@
+name: Deploy Firestore rules
+# Merging a change to firebase/roster.rules into master deploys it to production
+# (user decision 2026-12-01: merge means deploy). The Rules suites run first and a
+# failure stops the deploy. Google access comes from Workload Identity Federation:
+# no stored key, and the provider only accepts this workflow on master of this repo.
+# The service account can manage Firebase rules only; it cannot read or write data.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'firebase/roster.rules'
+      - '.github/workflows/rules-deploy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rules-deploy
+  cancel-in-progress: false
+jobs:
+  test:
+    uses: ./.github/workflows/rules-tests.yml
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: yellow-ribbon-growing-prod
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/310236133458/locations/global/workloadIdentityPools/github/providers/rules-deploy
+          service_account: github-rules-deployer@yellow-ribbon-growing-prod.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+      - name: Create the ruleset, release it and read it back
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          api=https://firebaserules.googleapis.com/v1
+          headers=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
+          release_url="$api/projects/$PROJECT/releases/cloud.firestore"
+          before=$(curl -sS --fail-with-body "${headers[@]}" "$release_url" | jq -r .rulesetName)
+          body=$(jq -n --rawfile src firebase/roster.rules '{source:{files:[{name:"roster.rules",content:$src}]}}')
+          ruleset=$(curl -sS --fail-with-body "${headers[@]}" -X POST "$api/projects/$PROJECT/rulesets" -d "$body" | jq -r .name)
+          release=$(jq -n --arg n "projects/$PROJECT/releases/cloud.firestore" --arg r "$ruleset" '{release:{name:$n,rulesetName:$r}}')
+          curl -sS --fail-with-body "${headers[@]}" -X PATCH "$release_url" -d "$release" > /dev/null
+          live=$(curl -sS --fail-with-body "${headers[@]}" "$release_url" | jq -r .rulesetName)
+          test "$live" = "$ruleset"
+          curl -sS --fail-with-body "${headers[@]}" "$api/$ruleset" | jq -j '.source.files[0].content' > "$RUNNER_TEMP/live.rules"
+          cmp "$RUNNER_TEMP/live.rules" firebase/roster.rules
+          {
+            echo "### Firestore rules deployed to $PROJECT"
+            echo "- before: \`${before##*/}\`"
+            echo "- after: \`${ruleset##*/}\`, read back identical to \`firebase/roster.rules\` at ${GITHUB_SHA::7}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "deployed ${ruleset##*/} (was ${before##*/})"
