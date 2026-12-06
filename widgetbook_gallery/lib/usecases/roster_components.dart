@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_history_cubit/student_history_cubit.dart';
+import 'package:yellow_ribbon_study_growing_system/domain/repo/memory_roster_repository.dart';
+import '../cubit_scope.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 import 'package:yellow_ribbon_study_growing_system/domain/model/roster/roster_models.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/service/roster_policy.dart';
@@ -248,17 +252,14 @@ StudentHistory historyFixture() => StudentHistory(
     statistics: const AttendanceStatistics(12, 10, 8),
     fromCache: false,
     unknownEnrollmentCoverage: false);
-Widget _history(
-        {bool loading = false, bool empty = false, bool error = false}) =>
-    ProductPreview(
-        builder: (_) => Padding(
-            padding: const EdgeInsets.all(16),
-            child: StudentHistoryView(
-                monthLabel: '2026-10',
-                history: loading || error
-                    ? null
-                    : empty
-                        ? StudentHistory(
+// Figma reference: https://www.figma.com/design/c8GvBS1jdZdCLtUNP5nVgt?node-id=6-10
+StudentHistoryState historyPreviewState(
+    {bool loading = false, bool empty = false, bool error = false}) {
+  return StudentHistoryState(BusinessDate('2026-10-01'),
+      history: loading || error
+          ? null
+          : empty
+              ? StudentHistory(
                             studentId: 's',
                             name: '合成小禾',
                             from: BusinessDate('2026-10-01'),
@@ -270,14 +271,66 @@ Widget _history(
                             statistics: const AttendanceStatistics(0, 0, 0),
                             fromCache: false,
                             unknownEnrollmentCoverage: false)
-                        : historyFixture(),
-                loading: loading,
-                error: error ? '載入失敗，請重試' : null,
-                onPrevious: () {},
-                onNext: () {},
-                onPickMonth: () {},
-                onRetry: () {},
-                onOpenDay: (_) {})));
+              : historyFixture(),
+      loading: loading,
+      error: error ? '載入失敗，請重試' : null);
+}
+
+class _MockHistoryCubit extends StudentHistoryCubit {
+  _MockHistoryCubit(StudentHistoryState fixture)
+      : this._(fixture, MemoryRosterRepository());
+  _MockHistoryCubit._(StudentHistoryState fixture, this._repo)
+      : super('s', StudentHistoryService(_repo), month: fixture.month) {
+    emit(fixture);
+  }
+  final MemoryRosterRepository _repo;
+
+  @override
+  void start() => emit(StudentHistoryState(state.month, history: historyFixture()));
+  @override
+  void open(BusinessDate month) => emit(StudentHistoryState(month,
+      history: null, error: '合成預覽：此月份沒有預載資料'));
+  @override
+  Future<void> close() async {
+    await super.close();
+    await _repo.dispose();
+  }
+}
+
+/// Same production view and state type in Widgetbook and the capture runner.
+Widget historyPreviewContent(StudentHistoryState fixture) =>
+    CubitScope<StudentHistoryCubit, StudentHistoryState>(
+        create: () => _MockHistoryCubit(fixture),
+        child: BlocBuilder<StudentHistoryCubit, StudentHistoryState>(
+            builder: (context, state) {
+          final cubit = context.read<StudentHistoryCubit>();
+          return Padding(
+              padding: const EdgeInsets.all(16),
+              child: StudentHistoryView(
+                  monthLabel: state.month.value.substring(0, 7),
+                  history: state.history,
+                  loading: state.loading,
+                  error: state.error,
+                  onPrevious: () => cubit.moveMonth(-1),
+                  onNext: () => cubit.moveMonth(1),
+                  onPickMonth: () async {
+                    final picked = await showDatePicker(
+                        context: context,
+                        initialDate: state.month.calendar,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100));
+                    if (picked != null) {
+                      cubit.open(BusinessDate.fromCalendar(picked));
+                    }
+                  },
+                  onRetry: cubit.start,
+                  onOpenDay: (_) => previewAction(context, '合成當日紀錄')));
+        }));
+
+Widget _history({bool loading = false, bool empty = false, bool error = false}) =>
+    ProductPreview(builder: (_) => historyPreviewContent(
+        historyPreviewState(loading: loading, empty: empty, error: error)));
+
 @widgetbook.UseCase(
     name: 'Monthly history and growth', type: StudentHistoryView)
 Widget historyReady(BuildContext context) => _history();

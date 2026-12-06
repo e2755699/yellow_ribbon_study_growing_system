@@ -1,0 +1,55 @@
+{
+  "source": "Figma MCP get_metadata + get_screenshot",
+  "fileKey": "c8GvBS1jdZdCLtUNP5nVgt",
+  "nodeId": "6:10",
+  "theme": "caramel",
+  "brightness": "light",
+  "state": "ready",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "toleranceLogicalPx": 1,
+  "geometry": {
+    "history-header": {
+      "node": "6:11",
+      "x": 16,
+      "y": 16,
+      "width": 992,
+      "height": 171
+    },
+    "history-info": {
+      "node": "6:21",
+      "x": 16,
+      "y": 203,
+      "width": 992,
+      "height": 52
+    },
+    "history-summary": {
+      "node": "6:23",
+      "x": 16,
+      "y": 271,
+      "width": 992,
+      "height": 201
+    },
+    "history-attendance": {
+      "node": "6:24",
+      "x": 16,
+      "y": 271,
+      "width": 488,
+      "height": 201
+    },
+    "history-evaluation": {
+      "node": "6:33",
+      "x": 520,
+      "y": 271,
+      "width": 488,
+      "height": 193
+    }
+  },
+  "limitations": [
+    "Figma record summary 6:46 is not yet mapped; the existing full record is intentionally preserved.",
+    "Font and screenshot visual judgment not yet established; no visual PASS by geometry alone."
+  ]
+}

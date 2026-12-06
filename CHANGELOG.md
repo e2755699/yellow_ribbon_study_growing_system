@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07
+
+### Added — DEVFEST-UI-01 (feature branch, pending validation)
+
+- Figma-ready baseline, real Widgetbook mock Cubit scope and geometry capture harness; wide history summaries use existing components. No deployment; Flutter tests and visual acceptance are not yet verified. See docs/testing/2026-12-07-devfest-ui-acceptance.md.
+
 ## 2026-12-01
 
 ### Added — CI-A13 後台網站 CI/CD

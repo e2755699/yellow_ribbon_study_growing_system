@@ -32,6 +32,7 @@ class StudentHistoryView extends StatelessWidget {
     final gap = SystemTheme.of(context).metric('spaceMedium'), data = history;
     return ListView(children: [
       SystemPageHeader(
+          key: const Key('history-header'),
           title: data?.name ?? '學生歷史',
           subtitle: '按月份查閱出席、表現與統計。',
           filters: [
@@ -53,6 +54,7 @@ class StudentHistoryView extends StatelessWidget {
                 ]),
           ]),
       SystemPageInfoBar(
+          key: const Key('history-info'),
           label:
               '$monthLabel · ${data?.fromCache == true ? '離線資料，待同步' : '每月統計'}'),
       SizedBox(height: gap),
@@ -66,12 +68,14 @@ class StudentHistoryView extends StatelessWidget {
           TextButton(onPressed: onRetry, child: const Text('重試'))
         ]),
       if (data != null) ...[
-        AttendanceStatisticsCard(
-            statistics: data.statistics,
-            unknownEnrollmentCoverage: data.unknownEnrollmentCoverage,
-            fromCache: data.fromCache),
-        SizedBox(height: gap),
-        SystemSectionCard(
+        LayoutBuilder(builder: (context, constraints) {
+          final attendance = AttendanceStatisticsCard(
+              key: const Key('history-attendance'),
+              statistics: data.statistics,
+              unknownEnrollmentCoverage: data.unknownEnrollmentCoverage,
+              fromCache: data.fromCache);
+          final evaluation = SystemSectionCard(
+            key: const Key('history-evaluation'),
             title: '本月評量',
             icon: Icons.insights_outlined,
             child: Column(
@@ -91,7 +95,22 @@ class StudentHistoryView extends StatelessWidget {
                       Text(
                           '${metric.value}：${data.average(metric.key)?.toStringAsFixed(1) ?? '尚無評量'}'),
                   ]),
-                ])),
+                ]));
+          if (constraints.maxWidth >= 900) {
+            return Row(
+                key: const Key('history-summary'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: attendance),
+                  SizedBox(width: gap),
+                  Expanded(child: evaluation),
+                ]);
+          }
+          return Column(
+              key: const Key('history-summary'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [attendance, SizedBox(height: gap), evaluation]);
+        }),
         SizedBox(height: gap),
         if (data.attendance.isEmpty && data.performance.isEmpty)
           const Text('這個月份尚無每日紀錄'),
