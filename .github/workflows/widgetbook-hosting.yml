@@ -1,0 +1,152 @@
+name: Widgetbook Build and Manual Deploy
+on:
+  push:
+    branches-ignore:
+      - evidence
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Successful Widgetbook build Actions run ID (see build summary)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.47.5'
+  FIREBASE_PROJECT: yellow-ribbon-growing-prod
+  WIDGETBOOK_SITE: yellow-ribbon-growing-wb
+
+jobs:
+  build_widgetbook:
+    name: Build Widgetbook
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Analyze, test and build Widgetbook
+        working-directory: widgetbook_gallery
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          flutter analyze
+          flutter test --no-pub
+          flutter build web --release --base-href /
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          jq -n --arg sha "$GITHUB_SHA" --arg run_id "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{sha:$sha,run_id:$run_id,attempt:$attempt}' > build/web/widgetbook-build.json
+      - name: Store immutable build output
+        uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808
+        with:
+          name: widgetbook-web-${{ github.run_attempt }}
+          path: widgetbook_gallery/build/web/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Deployment instructions
+        run: |
+          {
+            echo "## Widgetbook build"
+            echo "Commit: $GITHUB_SHA"
+            echo "Run ID: $GITHUB_RUN_ID"
+            echo "No automatic deployment."
+            echo "To publish this exact build, use [Run workflow](https://github.com/$GITHUB_REPOSITORY/actions/workflows/widgetbook-hosting.yml) on master and enter run ID $GITHUB_RUN_ID."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy_widgetbook:
+    name: Deploy Widgetbook (manual)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: widgetbook-hosting-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Resolve and download exact successful build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Invalid build run ID"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/source-run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .conclusion == "success" and .event == "push" and
+            .head_repository.full_name == $repo and
+            (.path | split("@")[0]) == ".github/workflows/widgetbook-hosting.yml"
+          ' "$RUNNER_TEMP/source-run.json" >/dev/null
+          sha=$(jq -r .head_sha "$RUNNER_TEMP/source-run.json")
+          attempt=$(jq -r .run_attempt "$RUNNER_TEMP/source-run.json")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$attempt" =~ ^[0-9]+$ ]]
+          mkdir -p "$RUNNER_TEMP/widgetbook-deploy/web"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "widgetbook-web-$attempt" --dir "$RUNNER_TEMP/widgetbook-deploy/web"
+          cd "$RUNNER_TEMP/widgetbook-deploy/web"
+          test -s index.html
+          test -s main.dart.js
+          jq -e --arg sha "$sha" --arg id "$RUN_ID" --arg attempt "$attempt" '.sha == $sha and .run_id == $id and .attempt == $attempt' widgetbook-build.json >/dev/null
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.17.0'
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.37.0
+      - name: Deploy isolated Hosting site
+        env:
+          DEPLOYER: ${{ secrets.FIREBASE_ADMIN_HOSTING_SA }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$FIREBASE_PROJECT" == yellow-ribbon-growing-prod && "$WIDGETBOOK_SITE" == yellow-ribbon-growing-wb ]]
+          [[ -n "$DEPLOYER" ]] || { echo "::error::Hosting service account secret is missing"; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/widgetbook-hosting-key.json"
+          printf '%s' "$DEPLOYER" > "$key"
+          trap 'rm -f "$key"' EXIT
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          cd "$RUNNER_TEMP/widgetbook-deploy"
+          firebase hosting:sites:list --project "$FIREBASE_PROJECT" --json --non-interactive > "$RUNNER_TEMP/sites.json"
+          jq -e '.status == "success" and (.result.sites | type == "array")' "$RUNNER_TEMP/sites.json" >/dev/null
+          if ! jq -e --arg site "$WIDGETBOOK_SITE" '.result.sites | any(.name | endswith("/sites/" + $site))' "$RUNNER_TEMP/sites.json" >/dev/null; then
+            firebase hosting:sites:create "$WIDGETBOOK_SITE" --project "$FIREBASE_PROJECT" --non-interactive
+          fi
+          # Generate trusted config here; never execute or load config from the build artifact.
+          jq -n --arg site "$WIDGETBOOK_SITE" '{hosting:{site:$site,public:"web",ignore:["**/.*"],headers:[{source:"**",headers:[{key:"X-Content-Type-Options",value:"nosniff"},{key:"X-Robots-Tag",value:"noindex, nofollow"}]},{source:"/widgetbook-build.json",headers:[{key:"Cache-Control",value:"no-store"}]},{source:"/index.html",headers:[{key:"Cache-Control",value:"no-cache, no-store, must-revalidate"}]},{source:"/flutter_bootstrap.js",headers:[{key:"Cache-Control",value:"no-cache"}]},{source:"/main.dart.js",headers:[{key:"Cache-Control",value:"no-cache"}]}],rewrites:[{source:"**",destination:"/index.html"}]}}' > firebase.widgetbook.json
+          firebase deploy --only hosting --config firebase.widgetbook.json --project "$FIREBASE_PROJECT" --non-interactive --message "Widgetbook ${SOURCE_SHA:0:7} build $RUN_ID"
+      - name: Verify published version
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          RUN_ID: ${{ inputs.build_run_id }}
+          ATTEMPT: ${{ steps.source.outputs.attempt }}
+        run: |
+          set -euo pipefail
+          url="https://$WIDGETBOOK_SITE.web.app"
+          for i in $(seq 1 20); do
+            if curl -fsS -H 'Cache-Control: no-cache' "$url/widgetbook-build.json?check=$GITHUB_RUN_ID-$i" -o "$RUNNER_TEMP/live.json" &&
+               jq -e --arg sha "$SOURCE_SHA" --arg id "$RUN_ID" --arg attempt "$ATTEMPT" '.sha == $sha and .run_id == $id and .attempt == $attempt' "$RUNNER_TEMP/live.json" >/dev/null &&
+               curl -fsS "$url/" -o "$RUNNER_TEMP/widgetbook-index.html" &&
+               grep -q flutter_bootstrap.js "$RUNNER_TEMP/widgetbook-index.html" &&
+               curl -fsS "$url/main.dart.js" -o "$RUNNER_TEMP/widgetbook-main.js" &&
+               cmp -s "$RUNNER_TEMP/widgetbook-main.js" "$RUNNER_TEMP/widgetbook-deploy/web/main.dart.js"; then
+              printf '## Widgetbook published\n\n[%s](%s)\n\nCommit: %s\n\nSource build: %s\n' "$url" "$url" "$SOURCE_SHA" "$RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Could not verify published build; do not claim deployment is ready."
+          exit 1
