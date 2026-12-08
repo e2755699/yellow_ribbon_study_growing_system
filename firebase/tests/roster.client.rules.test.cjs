@@ -99,3 +99,25 @@ test('transfer does not require an unrelated historical site permission',async()
 });
 test('concurrent redemptions cannot overspend a shared student wallet',async()=>{const db=env.authenticatedContext('teacher').firestore();const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);const spend=op=>runTransaction(db,async tx=>{const ref=doc(db,'yellow_ribbon_counts/s0'),snap=await tx.get(ref);await tx.get(doc(db,'record_operations/'+op));receipt(tx,db,'teacher',op,'redeemRibbon');tx.update(ref,{usedCount:snap.data().usedCount+1,lastUpdated:serverTimestamp(),updatedBy:'teacher',lastOperationId:op,locationId:'a',dateKey:day,enrollmentId:'es0'});});const outcomes=await Promise.allSettled([spend('spend1'),spend('spend2')]);assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);assert.equal((await getDoc(doc(db,'yellow_ribbon_counts/s0'))).data().usedCount,2);});
 test('changeEnrollment action cannot disguise a date/startKnown correction',async()=>assertFails(longCorrection('manager',false,'changeEnrollment')));
+// FB-A9 (#40): per-site manual student order shared by every iPad at the site.
+function order(uid,loc,data={}){return setDoc(doc(env.authenticatedContext(uid).firestore(),'roster_orders/'+loc),{studentIds:['s2','s0','s1'],updatedBy:uid,updatedAt:serverTimestamp(),...data});}
+test('site teacher saves, reads and resets the manual order',async()=>{
+ await assertSucceeds(order('teacher','a'));
+ await assertSucceeds(getDoc(doc(env.authenticatedContext('teacher').firestore(),'roster_orders/a')));
+ await assertSucceeds(order('manager','a',{studentIds:[]}));
+});
+test('teachers of another site cannot read or change the order',async()=>{
+ await assertSucceeds(order('teacher','a'));
+ await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(),'roster_orders/a')));
+ await assertFails(order('other','a'));
+ await assertFails(order('teacher','b'));
+});
+for(const [label,data] of Object.entries({extraKey:{note:'x'},notList:{studentIds:'s0'},tooLong:{studentIds:Array.from({length:1001},(_,i)=>'s'+i)},otherUser:{updatedBy:'manager'},clientTime:{updatedAt:new Date(0)}}))
+ test('manual order rejects '+label,async()=>assertFails(order('teacher','a',data)));
+test('revoked staff and the client gate block order changes',async()=>{
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'app_config/roster'),{clientWritesEnabled:false}));
+ await assertFails(order('teacher','a'));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'app_config/roster'),{clientWritesEnabled:true}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'staff_access/teacher'),{active:false}));
+ await assertFails(order('teacher','a'));
+});

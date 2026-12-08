@@ -5,11 +5,11 @@
 
 ## 🚀 接續備忘（下次打開先看這）
 
-- **上次停在**：2026-12-01。FB-A11（#65）的 TestFlight 已通過檢查。FB-A12（#68）已合併，Firestore rules 在 16:16 部署到正式專案（`d4d33d68` → `b50b27b1`），讀回的內容與 master 一致；TestFlight 標籤 `testflight/2026-12-01-daily-performance` 已送出建置。
-- **下次先做**：確認 FB-A12 的 TestFlight 通過檢查。FB-A9 等客戶確認。
+- **上次停在**：2026-12-08。使用者決定 FB-A9 用預設做法直接做；FB-Q1、Q2 不改程式，直接回覆客戶操作方式；只問客戶 FB-Q3 成績登記。FB-A9 開 PR，合併後 rules 自動部署，再打 TestFlight 標籤。
+- **下次先做**：等北區回覆成績登記（FB-Q3）的三個問題，再開實作 issue。
 - **在等**：
-  - 使用者在 iPad 驗收 FB-A0～A5、A8、A10、A11、A12。既有學生的年級要老師補填。
-  - 使用者詢問北區：FB-A5、A6 的 ⏸、手動排序要怎麼排，以及 FB-Q1～Q3。
+  - 使用者在 iPad 驗收 FB-A0～A5、A8～A12。既有學生的年級要老師補填。
+  - 北區回覆 FB-Q3：一學期考幾次、各年級有哪些科目、登記後要放進成長報告還是匯出。
 - **環境**：rules emulator 測試在 GitHub Actions 跑（`rules-tests.yml`），本機沒有 Java 21。2026-11-30 經使用者同意，在 Mac 家目錄裝了 Node 22.17.0（`~/.local/opt/node-v22.17.0-darwin-arm64`）與 firebase-tools 15.37.0（`~/.local/opt/firebase-tools`），並用使用者的帳號登入，可以部署 rules。2026-12-01 起改為合併即部署（`rules-deploy.yml`），Mac 的 CLI 只當備援。
 
 | 用途 | 路徑 |
@@ -57,7 +57,8 @@
 ## 範圍
 
 - ✅ 名冊 1、2、4、5；點名 1、3；每日表現 1、2、3（FB-A1～A9）
-- ⏸ 名冊 3、點名 2、成績登記：先問清楚再決定（FB-Q1～Q3）
+- ✅ 名冊 3、點名 2：不改程式，回覆客戶現有的操作方式（FB-Q1、Q2，2026-12-08）
+- ⏸ 成績登記：先問清楚再決定（FB-Q3）
 - ❌ 月報後台（WEB-A1，PR #30）的合併與部署，不在本次範圍
 
 ## 對照表
@@ -76,9 +77,9 @@
 | 開學日設定（使用者 11/30 追加） | FB-A10 | #51 | 已上 TestFlight (21)、rules 已部署，待驗收 |
 | 12/01 其他區塊改文字欄位 | FB-A11 | #64 | 已上 TestFlight 並通過檢查，待驗收 |
 | 12/01 每日表現項目改版 | FB-A12 | #66 | 已合併（#68）、rules 已部署（`b50b27b1`），TestFlight 建置中，待驗收 |
-| 一.2 手動排序 | FB-A9 | #40 | ⏸ 等客戶確認怎麼排；依賴 FB-A8，要改 rules |
-| 一.3 入班日期 | FB-Q1 | #41 | ⏸ 待問北區 |
-| 二.2 後台表格 | FB-Q2 | #42 | ⏸ 待問北區 |
+| 一.2 手動排序 | FB-A9 | #40 | 2026-12-08 用預設做法實作；合併即部署 rules，再發 TestFlight，待驗收 |
+| 一.3 入班日期 | FB-Q1 | #41 | 不改程式：管理者在學生資料「就讀異動／核對歷史入班日」→「核對歷史就讀期間」修改；老師帳號看不到這個按鈕 |
+| 二.2 後台表格 | FB-Q2 | #42 | 不改程式：後台已上線 https://yellow-ribbon-growing-admin.web.app ，用 iPad 同一個帳號登入 |
 | 成績登記 | FB-Q3 | #43 | ⏸ 待問北區 |
 
 ## 已做的決定（2026-11-29，使用者同意先上線一版）
@@ -94,7 +95,11 @@
 - ~~年級由生日推算~~ → **2026-11-30 使用者決定新增手動年級欄位**。App 原本沒有年級欄位，社會局月報表的年級欄也因此留白。年級要同時寫進 `students` 與 `student_summaries`，因為學生列表和名冊讀的是 summary。沒填年級的排最後。
 - **筆畫用 Big5 字序**（2026-11-29 查證）：pub.dev 沒有筆畫排序套件；Dart 預設依 Unicode 部首排，不是筆畫。Big5 常用字依筆畫、同筆畫依部首排列，用 macOS 內建 Big5 對照表產生內建字序表，不加套件。原本的 Unihan 方案取消。
 - ~~手動排序全據點共用、所有 iPad 同步~~ → 2026-11-29 使用者決定先不做，等客戶確認怎麼排。
+  - 2026-12-08 使用者決定不等客戶，用 issue #40 的預設做法直接做：沒調整過照 FB-A8；調整後照手動順序，新學生排最後；可以恢復依年級、筆畫排序。
+  - 順序每個據點一份，存在 `roster_orders/{據點}`，該據點的老師和管理者都能改；學生資料、每日出席、每日表現共用同一份順序。
+  - 「全部據點」而且帳號有多個據點時，不套用手動順序，也不顯示「調整順序」；只有一個據點的帳號自動用那個據點。
 - **新欄位（年級、作業、學習態度、排序）要改 Firestore rules 白名單**：上線順序一律是先部署 rules，再發 App；新 rules 同時接受舊欄位。**部署 rules 或寫入真實資料，每次都要使用者明確同意**（2026-11-29），同意合併或發版不算。
+  - 2026-12-01 起使用者改為 rules 合併即部署（`rules-deploy.yml`），合併 rules PR 等於上線；寫入真實資料仍要每次同意。
 
 ## 程式依據
 
@@ -102,7 +107,8 @@
 - 特殊說明欄：`student_detail_main_section.dart` 中兩個說明欄被註解掉
 - 出席狀態：`lib/domain/enum/attendance_status.dart`；請假原因：`lib/main/components/attendance/attendance_record_card.dart`
 - 每日表現欄位：`lib/main/components/roster/performance_record_card.dart`；rules 白名單：`firebase/roster.rules`
-- 排序：`lib/domain/repo/students_repo.dart`、`lib/domain/service/roster_policy.dart`（皆依系統 ID）
+- 排序：`lib/domain/utils/stroke_order.dart`（FB-A8 年級、筆畫；FB-A9 `StudentOrder.applyManual`）、`lib/domain/service/roster_policy.dart`、`lib/domain/bloc/student_cubit/student_cubit.dart`
+- 手動順序：`RosterRepository.watchManualOrder`／`saveManualOrder`、`lib/main/components/student_info/student_order_editor.dart`、rules `roster_orders/{loc}`
 
 ## 實作紀錄
 
@@ -114,6 +120,7 @@
 - 依使用者 2026-11-29 要求，改為**一個 issue 一個 PR**，取代 skill 6.6 的「一個功能一條 branch」。每項的規格與驗收條件寫在 issue，本檔只記錄決定與對照，避免兩邊重複。
 - 規劃階段沒有逐題確認每個 ⏸，改由使用者同意「先用預設做法上線，再問北區」。
 - FB-A0 原本單獨開 PR #44，使用者不需要只有流程文件的 PR，已關閉並併入 FB-A2 的 PR。
+- FB-A9：issue #40 原本寫「學生主檔的 rules 白名單加入排序欄位」。實作改成每個據點一份 `roster_orders/{據點}` 文件。原因：順序是據點的設定，存在學生身上要一次改很多筆學生文件，學生換據點時順序也會亂；一份文件只要一次寫入，所有 iPad 訂閱同一份即時同步。學生主檔與白名單都沒有動。
 
 ## 變更紀錄
 
@@ -127,4 +134,5 @@
 | 2026-12-01 | 北區回覆每日表現五個問題；FB-A6、A7 併入 FB-A12（#66）實作，新欄位要先部署 rules 再發 App |
 | 2026-12-01 | 北區回報四科沒改、每日表現新項目手寫筆記、「其他」區塊無法選擇。FB-A11（#64）改文字欄位；FB-A12 每日表現改版等北區確認。影響：需求原話、對照表、決定段 |
 | 2026-11-30 | TestFlight 1.0.1 (21) 上傳並通過檢查。使用者同意後部署 rules 到 `yellow-ribbon-growing-prod`：`97b05140` → `d4d33d68`，讀回與 master 一致；影響：接續備忘、對照表 FB-A8／A10、知識庫「年級與排序」 |
+| 2026-12-08 | 使用者決定 FB-A9 用預設做法直接做（存成每據點一份 `roster_orders`），FB-Q1、Q2 直接回覆操作方式，只問客戶 FB-Q3。影響：接續備忘、範圍、對照表 FB-A9／Q1／Q2、決定段、程式依據、偏離紀錄、知識庫「學生名冊與資料模型」 |
 | 2026-12-01 | FB-A12 rules CI 發現 30 筆整班寫入超過 Firestore 每筆 1000 個運算式上限，改成新項目用清單檢查、停用分數只在變更時檢查（#68）。使用者同意後合併、部署 rules：`d4d33d68` → `b50b27b1`，讀回與 master 一致；再打 TestFlight 標籤。影響：接續備忘、對照表 FB-A6／A7／A11／A12、知識庫「每日表現欄位」 |

@@ -10,6 +10,7 @@ import 'package:yellow_ribbon_study_growing_system/main/components/student_info/
 import 'package:yellow_ribbon_study_growing_system/main/components/student_info/info_card_layout.dart';
 import 'package:yellow_ribbon_study_growing_system/main/components/avatar/student_avatar.dart';
 import 'package:yellow_ribbon_study_growing_system/main/pages/student_info_page/student_directory_view.dart';
+import 'package:yellow_ribbon_study_growing_system/main/components/student_info/student_order_editor.dart';
 import 'package:yellow_ribbon_study_growing_system/main/pages/student_detail_page/student_profile_overview.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/model/student/student_detail.dart';
 import 'package:yellow_ribbon_study_growing_system/domain/bloc/student_cubit/student_cubit.dart';
@@ -181,7 +182,62 @@ Widget directoryCase(StudentsState state) => ProductPreview(
                     setState(() => state = state.copy(includeArchived: value)),
                 onCreate: () => previewAction(context, '新增學生'),
                 onRetry: () => previewAction(context, '已觸發重新載入'),
+                onReorder: state.canReorder && state.orderLocationId.isNotEmpty
+                    ? () => StudentOrderEditor.show(context,
+                        siteName: '合成永安據點',
+                        students: state.orderCandidates,
+                        onSave: (_) async => true,
+                        onReset:
+                            state.usesManualOrder ? () async => true : null)
+                    : null,
                 itemBuilder: (s, c) => demoCard(context, s, c)))));
+@widgetbook.UseCase(
+    name: 'Manual order and reorder', type: StudentDirectoryView)
+Widget directoryManualOrder(BuildContext context) =>
+    directoryCase(StudentsState(demoStudents,
+        sites: demoSites,
+        locationId: 'demo-a',
+        canReorder: true,
+        manualOrder: const ['demo-2', 'demo-1'],
+        manualOrderSite: 'demo-a'));
+
+Widget orderEditorCase(
+        {bool manual = false, bool fails = false, bool longList = false}) =>
+    ProductPreview(
+        builder: (context) => Center(
+            child: Card(
+                child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(maxWidth: 640, maxHeight: 640),
+                    child: StudentOrderEditor(
+                        siteName: '合成永安據點',
+                        students: [
+                          for (var i = 0; i < (longList ? 4 : 1); i++)
+                            ...demoStudents.map((s) =>
+                                s.copyWith(id: '${s.id}-$i', name: s.name)),
+                        ],
+                        onSave: (_) async {
+                          await Future<void>.delayed(
+                              const Duration(milliseconds: 600));
+                          if (!fails && context.mounted) {
+                            previewAction(context, '已儲存順序');
+                          }
+                          return !fails;
+                        },
+                        onReset: manual
+                            ? () async {
+                                previewAction(context, '已恢復依年級、筆畫排序');
+                                return true;
+                              }
+                            : null,
+                        onCancel: () => previewAction(context, '取消調整'))))));
+@widgetbook.UseCase(name: 'Drag to reorder', type: StudentOrderEditor)
+Widget orderEditorReady(BuildContext context) => orderEditorCase();
+@widgetbook.UseCase(name: 'Manual order with reset', type: StudentOrderEditor)
+Widget orderEditorManual(BuildContext context) =>
+    orderEditorCase(manual: true, longList: true);
+@widgetbook.UseCase(name: 'Save failed', type: StudentOrderEditor)
+Widget orderEditorFailed(BuildContext context) => orderEditorCase(fails: true);
 @widgetbook.UseCase(name: 'Search and view switch', type: StudentDirectoryView)
 Widget directoryReady(BuildContext context) =>
     directoryCase(StudentsState(demoStudents, sites: demoSites));

@@ -21,6 +21,7 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 | `membership_indexes/{據點ID}` | 一個據點 | `entries`（這個據點所有入班期間，key 為入班 ID）、`changedEnrollmentIds` | 存出席／表現時，交易讀整個據點的名冊（`lib/domain/roster/roster_commands.dart:296`）；規則核對入班紀錄（`roster.rules:36`） |
 | `app_config/roster` | 全域閘門 | `status`、`legacyWritesBlocked`、`clientWritesEnabled` | 切換期間控制能不能寫入 |
 | `app_config/school_year` | 開學日（年級升級日） | `startMonth`、`startDay`、`updatedBy`、`updatedAt` | 只有 manager／owner 能寫；沒有文件時用 9 月 1 日（FB-A10 #51） |
+| `roster_orders/{據點ID}` | 一個據點的學生手動順序 | `studentIds`（最多 1000 筆）、`updatedBy`、`updatedAt` | 該據點的老師與管理者能讀寫；空清單＝恢復年級、筆畫排序（FB-A9 #40） |
 
 ## 哪個操作寫哪些文件
 
@@ -90,9 +91,21 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 - **已確認需求**：使用者 2026-11-30 決定新增手動年級欄位，不用生日推算；年級放在表單「學校」右邊同一排；每年開學日自動升一級，開學日由管理者設定，老師看不到這個設定。
 - **資料**：`students` 和 `student_summaries` 都存 `grade`（1～12，小一～高三）與 `gradeSchoolYear`（填寫時的民國學年度）。兩個欄位一起填、一起清除；同一筆交易同步寫入兩份文件，rules 比對兩邊一致。
 - **自動升級不改資料**：現在年級＝`grade`＋（目前學年度－`gradeSchoolYear`）。目前學年度從 `app_config/school_year` 的月日起算。超過 12 顯示「請更新年級」。這樣做不需要排程或 Cloud Functions，Spark 方案也能用。
-- **排序**：學生列表（`StudentsRepo.watch`）與每日名冊（`RosterPolicy.members`）都用 `StudentOrder.compare`：年級由低到高，沒填或超過高三排最後；同年級依姓名筆畫；再相同依學生 ID。
+- **排序**：學生列表（`StudentsRepo.watch`）與每日名冊（`RosterPolicy.members`）都用 `StudentOrder.compare`：年級由低到高，沒填或超過高三排最後；同年級依姓名筆畫；再相同依學生 ID。據點有手動順序時，再套用下一段的手動順序。
 - **筆畫**：用 Big5 字序表 `lib/domain/utils/stroke_order_table.g.dart`，由 `tool/generate_stroke_order_table.py` 產生。Big5 常用字依筆畫、同筆畫依部首排列；次常用字排在常用字之後，不在 Big5 的字再排在後面。
 - **相容**：沒填年級時，新增學生不送年級欄位，所以舊 rules 下仍能新增學生；舊版 App 只改姓名不會動到年級。新版 App 要先部署 rules，才能存年級與開學日。
 - **正式部署（2026-11-30 17:57，使用者同意後）**：`firebase deploy --only firestore:rules --config firebase/roster.deploy.json --project yellow-ribbon-growing-prod`。部署前線上是 ruleset `97b05140`，內容與 `a6c5a36` 的 `roster.rules` 相同（只差 Windows 換行）。部署後是 ruleset `d4d33d68`，讀回的內容與 master `655abe6` 的 `roster.rules` 逐字相同；indexes 未變動。編譯時有 3 個警告，部署前就已存在。要回復時，用 `git show a6c5a36:firebase/roster.rules` 的內容重新部署。
 - **未驗**：rules 由 GitHub Actions 的 emulator 測試，部署後只核對了讀回的內容；iPad 實機存年級與開學日尚未驗收。
 
+## 學生手動順序（FB-A9 #40，2026-12-08）
+
+- **已確認需求**：北區 11/06 問能不能自己調整學生順序。使用者 2026-12-08 決定用 issue #40 的預設做法直接做，不等客戶回覆怎麼排。
+- **資料**：每個據點一份 `roster_orders/{據點ID}`，存 `studentIds`（學生 ID 依序排列）、`updatedBy`、`updatedAt`（伺服器時間）。沒有文件或清單是空的，就照年級、筆畫排序。
+  - 不存在學生文件上：順序是據點的設定，存在學生身上要一次改很多筆，學生換據點也會亂。issue #40 原本寫「學生主檔白名單加排序欄位」，實作改成這份文件，學生主檔和白名單都沒動。
+- **套用規則**（`StudentOrder.applyManual`）：先照 FB-A8 排好，再把清單裡的學生依清單順序排前面；不在清單裡的（新加入的學生）照 FB-A8 順序排在最後；清單裡已經不在名冊的 ID 直接略過。
+- **哪裡用到**：學生資料列表（`StudentsCubit`）與每日出席、每日表現的名冊（`DailyRosterService` → `RosterPolicy.members`）訂閱同一份文件，所以所有 iPad 即時同步。
+- **誰能改**：該據點的老師和管理者（`inSite(loc)`）。學生資料頁的「調整順序」只在選了一個據點、或帳號只有一個據點時出現；「全部據點」而且有多個據點時不套用手動順序，也不顯示按鈕。已離班學生不在調整清單裡。
+- **操作**：「調整順序」→ 拖曳右側把手 →「儲存順序」；「恢復依年級、筆畫排序」寫入空清單。儲存失敗時視窗不關，顯示錯誤，可以再試。
+- **rules**：`firebase/roster.rules` 的 `match /roster_orders/{loc}`，欄位只允許上面三個、`updatedBy` 必須是自己、`updatedAt` 必須是伺服器時間、清單最多 1000 筆。也受 `enabled()`（帳號停用、全域閘門）限制。測試在 `firebase/tests/roster.client.rules.test.cjs`。
+- **相容**：舊版 App 不讀這份文件，照舊依年級、筆畫排序；新版 App 在 rules 部署前讀不到文件，也會照年級、筆畫排序。
+- **未驗**：iPad 實機拖曳、兩台 iPad 即時同步，等使用者驗收。

@@ -17,6 +17,7 @@ class StudentDirectoryView extends StatefulWidget {
       this.onSearch,
       this.onLocation,
       this.onIncludeArchived,
+      this.onReorder,
       required this.itemBuilder});
   final StudentsState state;
   final String title, subtitle;
@@ -24,6 +25,9 @@ class StudentDirectoryView extends StatefulWidget {
   final VoidCallback onRetry;
   final ValueChanged<String>? onSearch, onLocation;
   final ValueChanged<bool>? onIncludeArchived;
+
+  /// FB-A9：選定單一據點且可調整時提供，開啟調整順序。
+  final VoidCallback? onReorder;
   final Widget Function(StudentDetail student, bool compact) itemBuilder;
   @override
   State<StudentDirectoryView> createState() => _StudentDirectoryViewState();
@@ -136,12 +140,20 @@ class _StudentDirectoryViewState extends State<StudentDirectoryView> {
                       ? (widget.state.students.isEmpty
                           ? '學生資料暫時無法顯示'
                           : '同步失敗，顯示上次資料（可能不是最新）')
-                      : '$locationName  ·  ${students.length} 位學生${query.isEmpty ? '' : ' / 共 ${inLocation.length} 位'}',
+                      : '$locationName  ·  ${students.length} 位學生${query.isEmpty ? '' : ' / 共 ${inLocation.length} 位'}${widget.state.usesManualOrder ? '  ·  自訂順序' : ''}',
               trailing: Wrap(spacing: gap, runSpacing: gap / 2, children: [
                 if (widget.state.errorMessage != null &&
                     widget.state.students.isNotEmpty)
                   TextButton(
                       onPressed: widget.onRetry, child: const Text('重試同步')),
+                if (widget.onReorder != null)
+                  OutlinedButton.icon(
+                      key: const Key('student-order-open'),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(44, 44)),
+                      onPressed: widget.onReorder,
+                      icon: const Icon(Icons.swap_vert_rounded),
+                      label: const Text('調整順序')),
                 FilterChip(
                     label: const Text('包含已離班學生'),
                     selected: widget.state.includeArchived,

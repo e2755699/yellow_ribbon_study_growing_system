@@ -318,6 +318,61 @@ class FirebaseRosterRepository implements RosterRepository {
     }
   }
 
+  static String manualOrderPath(String locationId) =>
+      'roster_orders/$locationId';
+
+  @override
+  Stream<List<String>> watchManualOrder(String locationId) =>
+      watchAccess().switchMap((access) {
+        if (access == null || !access.locationIds.contains(locationId)) {
+          return Stream.value(const <String>[]);
+        }
+        return firestore
+            .doc(manualOrderPath(locationId))
+            .snapshots()
+            .map((doc) => List<String>.unmodifiable(
+                (doc.data()?['studentIds'] as List? ?? const [])
+                    .whereType<String>()))
+            .transform(
+                StreamTransformer<List<String>, List<String>>.fromHandlers(
+                    handleError: (Object error, StackTrace stack, sink) {
+          // 順序只影響排列；讀不到時照年級、筆畫排序，名冊照常顯示。
+          sink.add(const <String>[]);
+        })).distinct(_sameIds);
+      });
+
+  static bool _sameIds(List<String> a, List<String> b) =>
+      a.length == b.length &&
+      Iterable<int>.generate(a.length).every((i) => a[i] == b[i]);
+
+  @override
+  Future<void> saveManualOrder(
+      String locationId, List<String> studentIds) async {
+    final access = _access;
+    if (access == null ||
+        !access.enabled ||
+        !access.locationIds.contains(locationId)) {
+      throw const RosterCommandFailure('permission-denied');
+    }
+    if (studentIds.length > maxManualOrder) {
+      throw const RosterCommandFailure('invalid-argument');
+    }
+    try {
+      await firestore.doc(manualOrderPath(locationId)).set({
+        'studentIds': studentIds,
+        'updatedBy': access.uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }).withRequestTimeout();
+    } on TimeoutException {
+      throw const RosterCommandFailure('deadline-exceeded');
+    } on FirebaseException catch (error) {
+      throw RosterCommandFailure(error.code);
+    }
+  }
+
+  /// 與 rules 的上限一致。
+  static const maxManualOrder = 1000;
+
   Future<void> dispose() async {
     _identityGeneration++;
     await _authSubscription.cancel();
