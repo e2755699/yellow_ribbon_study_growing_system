@@ -213,5 +213,31 @@ class MemoryRosterRepository implements RosterRepository {
     notify();
   }
 
+  /// 據點的手動順序（FB-A9），測試可直接設定或讀取。
+  final Map<String, List<String>> manualOrders = {};
+  Object? manualOrderSaveError;
+
+  @override
+  Stream<List<String>> watchManualOrder(String locationId) =>
+      _watch(() => List<String>.unmodifiable(
+              manualOrders[locationId] ?? const <String>[]))
+          .distinct((a, b) => a.join('|') == b.join('|'));
+
+  @override
+  Future<void> saveManualOrder(
+      String locationId, List<String> studentIds) async {
+    await saveGate?.future;
+    final error = manualOrderSaveError;
+    if (error != null) throw error;
+    final current = access;
+    if (current == null ||
+        !current.enabled ||
+        !current.locationIds.contains(locationId)) {
+      throw const RosterCommandFailure('permission-denied');
+    }
+    manualOrders[locationId] = List.of(studentIds);
+    notify();
+  }
+
   Future<void> dispose() => events.close();
 }

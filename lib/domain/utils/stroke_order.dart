@@ -48,4 +48,22 @@ class StudentOrder {
     final byName = StrokeOrder.compareNames(nameA, nameB);
     return byName != 0 ? byName : idA.compareTo(idB);
   }
+
+  /// 套用據點的手動順序（FB-A9 #40）。[sorted] 已依年級、筆畫排好；
+  /// 手動清單裡的學生照清單排在前面，不在清單裡的（例如之後新加入的）
+  /// 照原本順序接在後面。清單裡已不在此名冊的 ID 直接略過。
+  static List<T> applyManual<T>(
+      List<T> sorted, List<String> manual, String Function(T) idOf) {
+    if (manual.isEmpty) return sorted;
+    final rank = <String, int>{};
+    for (final id in manual) {
+      rank.putIfAbsent(id, () => rank.length);
+    }
+    final listed = sorted.where((item) => rank.containsKey(idOf(item))).toList()
+      ..sort((a, b) => rank[idOf(a)]! - rank[idOf(b)]!);
+    return [
+      ...listed,
+      ...sorted.where((item) => !rank.containsKey(idOf(item))),
+    ];
+  }
 }

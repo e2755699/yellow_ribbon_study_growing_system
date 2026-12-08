@@ -7,6 +7,7 @@ import '../../../domain/bloc/student_cubit/student_cubit.dart';
 import '../../../domain/enum/operate.dart';
 import '../../../flutter_flow/nav/nav.dart';
 import '../../components/student_info/student_info_card.dart';
+import '../../components/student_info/student_order_editor.dart';
 import 'student_directory_view.dart';
 
 class StudentInfoPageWidget extends StatefulWidget {
@@ -30,6 +31,20 @@ class StudentInfoPageWidgetState extends State<StudentInfoPageWidget> {
     if (mounted) context.read<StudentsCubit>().load();
   }
 
+  Future<void> _reorder(StudentsState state) {
+    final cubit = context.read<StudentsCubit>();
+    final site = state.sites
+            .where((s) => s.id == state.orderLocationId)
+            .firstOrNull
+            ?.name ??
+        '';
+    return StudentOrderEditor.show(context,
+        siteName: site,
+        students: state.orderCandidates,
+        onSave: cubit.saveOrder,
+        onReset: state.usesManualOrder ? cubit.resetOrder : null);
+  }
+
   @override
   Widget build(BuildContext context) => SystemThemeScope(
       builder: (context) => SystemPage(
@@ -44,6 +59,12 @@ class StudentInfoPageWidgetState extends State<StudentInfoPageWidget> {
                   onLocation: context.read<StudentsCubit>().selectLocation,
                   onIncludeArchived:
                       context.read<StudentsCubit>().includeArchived,
+                  // FB-A9：選定單一據點時才能調整順序（帳號只有一個據點時直接可用）。
+                  onReorder: state.canReorder &&
+                          state.orderLocationId.isNotEmpty &&
+                          state.orderCandidates.length > 1
+                      ? () => _reorder(state)
+                      : null,
                   itemBuilder: (student, compact) => StudentInfoCard(
                       key: ValueKey(student.id),
                       student: student,

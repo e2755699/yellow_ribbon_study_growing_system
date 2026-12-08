@@ -35,4 +35,11 @@ abstract class RosterRepository {
 
   /// 只有管理者可以寫入，rules 另外檢查（FB-A10 #51）。
   Future<void> saveSchoolYearStart(SchoolYearStart start);
+
+  /// 據點的手動學生順序（FB-A9 #40），所有 iPad 共用、即時同步。
+  /// 沒有設定或讀取失敗時發出空清單，名冊照年級、筆畫排序，不會停在錯誤畫面。
+  Stream<List<String>> watchManualOrder(String locationId);
+
+  /// 該據點的老師與管理者都可以寫入；空清單代表恢復依年級、筆畫排序。
+  Future<void> saveManualOrder(String locationId, List<String> studentIds);
 }

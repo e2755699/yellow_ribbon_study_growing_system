@@ -23,7 +23,8 @@ class RosterPolicy {
 
   static List<RosterMember> members(BusinessDate date, String locationId,
       List<Enrollment> enrollments, List<StudentSummary> students,
-      {SchoolYearStart start = SchoolYearStart.fallback}) {
+      {SchoolYearStart start = SchoolYearStart.fallback,
+      List<String> manualOrder = const []}) {
     final profiles = {for (final student in students) student.id: student};
     final result = <String, RosterMember>{};
     for (final enrollment in enrollments) {
@@ -42,7 +43,7 @@ class RosterPolicy {
     final schoolYear = StudentGrade.schoolYearOf(date.value, start);
     int? grade(StudentSummary s) =>
         StudentGrade.current(s.grade, s.gradeSchoolYear, schoolYear);
-    return result.values.toList()
+    final sorted = result.values.toList()
       ..sort((a, b) => StudentOrder.compare(
           gradeA: grade(a.student),
           nameA: a.student.name,
@@ -50,6 +51,8 @@ class RosterPolicy {
           gradeB: grade(b.student),
           nameB: b.student.name,
           idB: b.student.id));
+    // FB-A9：據點有手動順序時照手動順序，新加入的學生接在最後。
+    return StudentOrder.applyManual(sorted, manualOrder, (m) => m.student.id);
   }
 }
 

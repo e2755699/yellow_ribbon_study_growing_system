@@ -962,6 +962,26 @@ final directories = <_widgetbook.WidgetbookNode>[
                   ),
                 ],
               ),
+              _widgetbook.WidgetbookComponent(
+                name: 'StudentOrderEditor',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Drag to reorder',
+                    builder: _widgetbook_gallery_usecases_student_components
+                        .orderEditorReady,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Manual order with reset',
+                    builder: _widgetbook_gallery_usecases_student_components
+                        .orderEditorManual,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Save failed',
+                    builder: _widgetbook_gallery_usecases_student_components
+                        .orderEditorFailed,
+                  ),
+                ],
+              ),
             ],
           ),
           _widgetbook.WidgetbookFolder(
@@ -1064,6 +1084,11 @@ final directories = <_widgetbook.WidgetbookNode>[
                     name: 'Loading',
                     builder: _widgetbook_gallery_usecases_student_components
                         .directoryLoading,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Manual order and reorder',
+                    builder: _widgetbook_gallery_usecases_student_components
+                        .directoryManualOrder,
                   ),
                   _widgetbook.WidgetbookUseCase(
                     name: 'Search and view switch',

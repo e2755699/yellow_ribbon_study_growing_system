@@ -197,6 +197,15 @@ service cloud.firestore {
         && request.resource.data.updatedBy==request.auth.uid && request.resource.data.updatedAt==request.time;
     }
     match /class_locations/{id} { allow read: if inSite(id); }
+    // FB-A9 (#40): one manual student order per site, shared by every iPad at that site.
+    // Teachers and managers of the site may change it; an empty list restores grade/stroke order.
+    match /roster_orders/{loc} {
+      allow get: if inSite(loc);
+      allow create, update: if enabled() && inSite(loc)
+        && request.resource.data.keys().hasOnly(['studentIds','updatedBy','updatedAt'])
+        && request.resource.data.studentIds is list && request.resource.data.studentIds.size()<=1000
+        && request.resource.data.updatedBy==request.auth.uid && request.resource.data.updatedAt==request.time;
+    }
     match /record_operations/{id} {
       allow get: if staff() && (!exists(/databases/$(database)/documents/record_operations/$(id)) || (resource.data.uid==request.auth.uid && sites().hasAll(resource.data.locationIds)));
       allow create: if enabled() && staff()
