@@ -108,4 +108,5 @@ PR #8 拿掉 Cloud Function `rosterCommand`，改由 App 用 Firestore 交易直
 - **操作**：「調整順序」→ 拖曳右側把手 →「儲存順序」；「恢復依年級、筆畫排序」寫入空清單。儲存失敗時視窗不關，顯示錯誤，可以再試。
 - **rules**：`firebase/roster.rules` 的 `match /roster_orders/{loc}`，欄位只允許上面三個、`updatedBy` 必須是自己、`updatedAt` 必須是伺服器時間、清單最多 1000 筆。也受 `enabled()`（帳號停用、全域閘門）限制。測試在 `firebase/tests/roster.client.rules.test.cjs`。
 - **相容**：舊版 App 不讀這份文件，照舊依年級、筆畫排序；新版 App 在 rules 部署前讀不到文件，也會照年級、筆畫排序。
+- **正式部署（2026-12-08）**：PR #77 合併後 `rules-deploy.yml` 自動部署到 `yellow-ribbon-growing-prod`，ruleset `6f15a05e` → `db26ec61`，讀回內容與 master `5aab33a` 的 `roster.rules` 相同。rules 測試 106／106 通過。App 是 TestFlight 1.0.1 (24)（標籤 `testflight/2026-12-08-manual-order`）。
 - **未驗**：iPad 實機拖曳、兩台 iPad 即時同步，等使用者驗收。
