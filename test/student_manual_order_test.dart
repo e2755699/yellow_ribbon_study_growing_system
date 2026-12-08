@@ -46,6 +46,13 @@ void main() {
         .setMockMethodCallHandler(
             const MethodChannel('plugins.flutter.io/firebase_analytics'),
             (_) async => null);
+    // 學生資料頁開啟時會記錄 screen_view。這幾個測試在 runAsync 裡跑真的事件迴圈，
+    // 沒有回應的 pigeon 通道錯誤會在 CI 落到測試裡，所以回一個成功的空回應。
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler(
+            'dev.flutter.pigeon.firebase_analytics_platform_interface.'
+            'FirebaseAnalyticsHostApi.logEvent',
+            (_) async => const StandardMessageCodec().encodeMessage([null]));
   });
   tearDown(() => GetIt.I.reset());
 
